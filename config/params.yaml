@@ -1,0 +1,51 @@
+
+project:
+  name: predictive-maintenance
+  version: "1.0.0"
+
+paths:
+  datasets:
+    raw: datasets/raw
+    extracted: datasets/raw/extracted
+    sensor: datasets/raw/extracted/sensor.csv
+    sensor_selected: datasets/raw/extracted/sensor_selected.csv
+    sensor_simulation: datasets/raw/extracted/sensor_simulation.csv
+    sensor_temporal: datasets/raw/extracted/sensor_temporal.csv
+    bronze: datasets/bronze/pump_sensor_data
+    staging: datasets/staging/reports
+
+  metadata:
+    root: datasets/metadata
+    sensor: datasets/metadata/sensor_metadata.json
+    statistics: datasets/metadata/sensor_statistics.json
+    lineage: datasets/metadata/lineage
+    ingestion_manifest: datasets/metadata/lineage/ingestion_manifest.json
+    ingestion_history: datasets/metadata/lineage/ingestion_history.json
+
+  reports:
+    root: datasets/reports
+    validation: datasets/reports/validation
+    validation_report: datasets/reports/validation/validation_report.json
+    reports_validation: datasets/reports/validation/reports_validation.json
+    valid: datasets/reports/valid
+    invalid: datasets/reports/invalid
+    duplicates: datasets/reports/duplicates
+    metadata: datasets/reports/metadata
+    individual: datasets/reports/metadata/individual
+    lineage: datasets/reports/lineage
+    reports_metadata: datasets/reports/metadata/reports_metadata.json
+    reports_lineage: datasets/reports/lineage/reports_lineage.json
+    statistics: datasets/reports/statistics
+    dataset_statistics: datasets/reports/statistics/dataset_statistics.json
+
+  quality:
+    root: datasets/quality
+    sensor_dataset: datasets/quality/sensor_quality.csv
+    report: datasets/quality/quality_report.json
+
+simulation:
+  api_url: "http://127.0.0.1:8000"
+  request_timeout: 30
+
+sources:
+  reports_drive_folder_url: "https://drive.google.com/drive/folders/1hKo4r_UoUiydrez3pXBNl838TuXCCfcc"

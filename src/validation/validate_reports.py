@@ -4,24 +4,23 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+
 from pathlib import Path
 
 from pypdf import PdfReader
+
+from src.common.config_loader import get_path
 
 
 # ============================================================
 # CONFIGURATION
 # ============================================================
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+STAGING_DIR = get_path("paths.datasets.staging")
 
-STAGING_DIR = PROJECT_ROOT / "datasets" / "staging" / "reports"
+VALIDATION_DIR = get_path("paths.reports.validation")
 
-VALIDATION_DIR = (
-    PROJECT_ROOT / "datasets" / "reports" / "validation"
-)
-
-VALIDATION_FILE = VALIDATION_DIR / "reports_validation.json"
+VALIDATION_FILE = get_path("paths.reports.reports_validation")
 
 
 # ============================================================

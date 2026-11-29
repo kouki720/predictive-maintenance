@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import json
@@ -7,30 +6,30 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from src.common.config_loader import get_path
+
 
 # ============================================================
 # CONFIGURATION
 # ============================================================
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+REPORTS_DIR = get_path("paths.reports.root")
 
-REPORTS_DIR = PROJECT_ROOT / "datasets" / "reports"
+STAGING_DIR = get_path("paths.datasets.staging")
 
-STAGING_DIR = (
-    PROJECT_ROOT / "datasets" / "staging" / "reports"
+VALIDATION_FILE = get_path(
+    "paths.reports.reports_validation"
 )
 
-VALIDATION_FILE = (
-    REPORTS_DIR / "validation" / "reports_validation.json"
+GLOBAL_METADATA_FILE = get_path(
+    "paths.reports.reports_metadata"
 )
 
-GLOBAL_METADATA_FILE = (
-    REPORTS_DIR / "metadata" / "reports_metadata.json"
+LINEAGE_DIR = get_path("paths.reports.lineage")
+
+LINEAGE_FILE = get_path(
+    "paths.reports.reports_lineage"
 )
-
-LINEAGE_DIR = REPORTS_DIR / "lineage"
-
-LINEAGE_FILE = LINEAGE_DIR / "reports_lineage.json"
 
 DRIVE_FOLDER_ID = "1hKo4r_UoUiydrez3pXBNl838TuXCCfcc"
 

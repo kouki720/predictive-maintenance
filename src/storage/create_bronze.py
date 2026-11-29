@@ -1,24 +1,33 @@
 
-from pathlib import Path
 from datetime import datetime, timezone
 import hashlib
 import json
 import shutil
+
+from src.common.config_loader import get_path, get_value
 
 
 # =====================================================
 # CONFIGURATION
 # =====================================================
 
-SOURCE_FILE = Path(
-    "datasets/raw/extracted/sensor.csv"
-)
+SOURCE_FILE = get_path("paths.datasets.sensor")
 
-BRONZE_ROOT = Path(
-    "datasets/bronze/pump_sensor_data"
-)
+BRONZE_ROOT = get_path("paths.datasets.bronze")
 
 PIPELINE_VERSION = "1.0.0"
+
+# Chemins relatifs conservés dans les métadonnées JSON.
+SOURCE_RELATIVE_PATH = get_value("paths.datasets.sensor")
+BRONZE_RELATIVE_PATH = get_value("paths.datasets.bronze")
+
+SELECTED_RELATIVE_PATH = get_value(
+    "paths.datasets.sensor_selected"
+)
+
+TEMPORAL_RELATIVE_PATH = get_value(
+    "paths.datasets.sensor_temporal"
+)
 
 
 # =====================================================
@@ -77,6 +86,11 @@ def create_bronze_storage():
 
     metadata_file = version_dir / "bronze_metadata.json"
 
+    # Paths relatifs destinés aux métadonnées.
+    bronze_relative_file = (
+        f"{BRONZE_RELATIVE_PATH}/{version}/sensor.csv"
+    )
+
     # 4. Check whether this version already exists
     if bronze_file.exists():
 
@@ -119,12 +133,12 @@ def create_bronze_storage():
         "source": {
             "provider": "Kaggle",
             "dataset": "nphantawee/pump-sensor-data",
-            "original_file": SOURCE_FILE.as_posix()
+            "original_file": SOURCE_RELATIVE_PATH
         },
 
         "bronze_file": {
             "file_name": bronze_file.name,
-            "file_path": bronze_file.as_posix(),
+            "file_path": bronze_relative_file,
             "file_size_bytes": bronze_file.stat().st_size,
             "sha256": source_hash,
             "version": version
@@ -155,13 +169,9 @@ def create_bronze_storage():
         },
 
         "related_files": {
-            "selected_dataset": (
-                "datasets/raw/extracted/sensor_selected.csv"
-            ),
+            "selected_dataset": SELECTED_RELATIVE_PATH,
 
-            "temporal_dataset": (
-                "datasets/raw/extracted/sensor_temporal.csv"
-            )
+            "temporal_dataset": TEMPORAL_RELATIVE_PATH
         }
     }
 

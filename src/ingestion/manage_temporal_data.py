@@ -1,13 +1,17 @@
 
-from pathlib import Path
-
 import pandas as pd
 
+from src.common.config_loader import get_path
 
-INPUT_FILE = Path("datasets/raw/extracted/sensor_simulation.csv")
 
-OUTPUT_DIR = Path("datasets/raw/extracted")
-OUTPUT_FILE = OUTPUT_DIR / "sensor_temporal.csv"
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
+INPUT_FILE = get_path("paths.datasets.sensor_simulation")
+
+OUTPUT_DIR = get_path("paths.datasets.extracted")
+OUTPUT_FILE = get_path("paths.datasets.sensor_temporal")
 
 TIMESTAMP_COLUMN = "timestamp"
 

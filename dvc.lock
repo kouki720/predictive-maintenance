@@ -5,8 +5,8 @@ stages:
     deps:
     - path: src/ingestion/download_data.py
       hash: md5
-      md5: a1f46f998721341aef846f30014403af
-      size: 2265
+      md5: d2aa1f38d1d5778e7c4ae05d480c5f6b
+      size: 2442
     outs:
     - path: datasets/raw/extracted/sensor.csv
       hash: md5
@@ -21,8 +21,8 @@ stages:
       size: 124058460
     - path: src/ingestion/select_sensors.py
       hash: md5
-      md5: a10a667856b97898649373f6e9e52cc8
-      size: 4431
+      md5: d815b195706a9fbbd5635e6d619a5c27
+      size: 4454
     outs:
     - path: datasets/raw/extracted/sensor_selected.csv
       hash: md5
@@ -33,28 +33,28 @@ stages:
     deps:
     - path: datasets/raw/extracted/sensor_simulation.csv
       hash: md5
-      md5: a4d9b5bcbeb4e16aa90d35550a258ae0
-      size: 58395941
+      md5: f91ad6894cb1ea0ca96ae7f7e02d84be
+      size: 69277675
     - path: src/ingestion/manage_temporal_data.py
       hash: md5
-      md5: 91d640afb6829031024205747352de09
-      size: 3716
+      md5: cd261700ce0399f6f9cf3bc929f11a31
+      size: 3890
     outs:
     - path: datasets/raw/extracted/sensor_temporal.csv
       hash: md5
-      md5: a4d9b5bcbeb4e16aa90d35550a258ae0
-      size: 58395941
+      md5: f91ad6894cb1ea0ca96ae7f7e02d84be
+      size: 69277675
   create_sensor_metadata:
     cmd: python -m src.metadata.create_sensor_metadata
     deps:
     - path: datasets/raw/extracted/sensor_temporal.csv
       hash: md5
-      md5: a4d9b5bcbeb4e16aa90d35550a258ae0
-      size: 58395941
+      md5: 6ad50538d3a31c4fac9c1295da9f77f1
+      size: 69141974
     - path: src/metadata/create_sensor_metadata.py
       hash: md5
-      md5: d2fcd833b0d06039cecb8c30391d72f6
-      size: 8701
+      md5: 361980072a58f9b72e24197dde400f09
+      size: 8710
     outs:
     - path: datasets/metadata/sensor_metadata.json
       hash: md5
@@ -69,17 +69,17 @@ stages:
       size: 10764
     - path: datasets/raw/extracted/sensor_temporal.csv
       hash: md5
-      md5: a4d9b5bcbeb4e16aa90d35550a258ae0
-      size: 58395941
+      md5: 6ad50538d3a31c4fac9c1295da9f77f1
+      size: 69141974
     - path: src/validation/validate_dataset.py
       hash: md5
-      md5: a3dab1fb543299fb0282a0621f3504ab
-      size: 9891
+      md5: eec2c045a72a01bb37fb8d094f664ed9
+      size: 9876
     outs:
     - path: datasets/reports/validation/validation_report.json
       hash: md5
-      md5: b03ca70d298ba3c1bd7bfc91d1fa8caa
-      size: 7890
+      md5: 18902b1255ef691904118db4cc64a0e0
+      size: 7902
   track_lineage:
     cmd: python -m src.lineage.track_lineage
     deps:
@@ -97,25 +97,25 @@ stages:
       size: 52736509
     - path: datasets/raw/extracted/sensor_simulation.csv
       hash: md5
-      md5: a4d9b5bcbeb4e16aa90d35550a258ae0
-      size: 58395941
+      md5: 6ad50538d3a31c4fac9c1295da9f77f1
+      size: 69141974
     - path: datasets/raw/extracted/sensor_temporal.csv
       hash: md5
-      md5: a4d9b5bcbeb4e16aa90d35550a258ae0
-      size: 58395941
+      md5: 6ad50538d3a31c4fac9c1295da9f77f1
+      size: 69141974
     - path: src/lineage/track_lineage.py
       hash: md5
-      md5: 49f0c482f9ce41004fdd6e4f3f4e754c
-      size: 5773
+      md5: 64d1893bc44bae540803b137e837e4f3
+      size: 6238
     outs:
     - path: datasets/metadata/lineage/ingestion_history.json
       hash: md5
-      md5: eb94d3d8671d9526e6b23c2d3ef20e8a
-      size: 2740
+      md5: 683d855edf22ed6513d69056173e5411
+      size: 2980
     - path: datasets/metadata/lineage/ingestion_manifest.json
       hash: md5
-      md5: 79f8816a84ac8597078e84da02615b2a
-      size: 2494
+      md5: 29c423c3520899c0ef23016be66be32d
+      size: 2734
   create_bronze:
     cmd: python -m src.storage.create_bronze
     deps:
@@ -125,12 +125,12 @@ stages:
       size: 124058460
     - path: src/storage/create_bronze.py
       hash: md5
-      md5: 7efa21043c74556b9811f99d53c4c355
-      size: 4974
+      md5: 0acdfca2292d64747766e46998a76554
+      size: 5347
     outs:
     - path: datasets/bronze/pump_sensor_data
       hash: md5
-      md5: 89b2dcbbd7073c84f28e80f69eeaf581.dir
+      md5: 912ef7f6ab25d4f8c448997da80aadf7.dir
       size: 124059736
       nfiles: 2
   load_reports:
@@ -138,8 +138,8 @@ stages:
     deps:
     - path: src/ingestion/load_reports.py
       hash: md5
-      md5: dcc01ec9b7be7e8c58d5c54e6235a12d
-      size: 2861
+      md5: e056eca1f6998d56dca945c3644a5831
+      size: 2984
     outs:
     - path: datasets/staging/reports
       hash: md5
@@ -156,8 +156,8 @@ stages:
       nfiles: 22
     - path: src/validation/validate_reports.py
       hash: md5
-      md5: 4173f79e4fbba06e2c214c76cf93e562
-      size: 7047
+      md5: 27b3b333a6e504e1ff9320506a1fac6e
+      size: 7005
     outs:
     - path: datasets/reports/validation/reports_validation.json
       hash: md5
@@ -177,8 +177,8 @@ stages:
       nfiles: 22
     - path: src/storage/store_reports.py
       hash: md5
-      md5: 5f270dd6f6c3578f63e168672b619c49
-      size: 4865
+      md5: 9eb0a96692120826d6532575c1144c2b
+      size: 4861
     outs:
     - path: datasets/reports/duplicates
       hash: md5
@@ -205,24 +205,24 @@ stages:
       nfiles: 22
     - path: src/metadata/create_report_metadata.py
       hash: md5
-      md5: 4c11ceedf9f50d6b3a1c010e997b8ab7
-      size: 7963
+      md5: e2e1144330af794fc3e1df10cc8ebfe4
+      size: 7984
     outs:
     - path: datasets/reports/metadata/individual
       hash: md5
-      md5: 1c3d3a0a153f374f66bfca708b2cddb4.dir
+      md5: 34e0b63c545c8c69decb86443f96c1b8.dir
       size: 23227
       nfiles: 22
     - path: datasets/reports/metadata/reports_metadata.json
       hash: md5
-      md5: 55200bcf2062fc1703b4c5a4d74d2b30
+      md5: e2be3d1d13d4ced5a5dbc207b32f5a83
       size: 29114
   track_report_lineage:
     cmd: python -m src.lineage.track_report_lineage
     deps:
     - path: datasets/reports/metadata/reports_metadata.json
       hash: md5
-      md5: 55200bcf2062fc1703b4c5a4d74d2b30
+      md5: e2be3d1d13d4ced5a5dbc207b32f5a83
       size: 29114
     - path: datasets/reports/valid
       hash: md5
@@ -235,29 +235,29 @@ stages:
       size: 12151
     - path: src/lineage/track_report_lineage.py
       hash: md5
-      md5: 0327fcefa039475abb98f7d71d64600e
-      size: 8177
+      md5: 9dd419c6926bfabd1fd9dbbd9a6352ea
+      size: 8137
     outs:
     - path: datasets/reports/lineage/reports_lineage.json
       hash: md5
-      md5: c2ed316b8f699f6ccfc4d1b130f972af
+      md5: 43d9dbcab9fc3670d0f5da695306e721
       size: 43314
   analyze_sensor_statistics:
     cmd: python -m src.simulator.analyze_sensor_statistics
     deps:
     - path: datasets/raw/extracted/sensor_temporal.csv
       hash: md5
-      md5: a4d9b5bcbeb4e16aa90d35550a258ae0
-      size: 58395941
+      md5: 6ad50538d3a31c4fac9c1295da9f77f1
+      size: 69141974
     - path: src/simulator/analyze_sensor_statistics.py
       hash: md5
-      md5: 518e1e9e923207f181d65c0a5cb09d82
-      size: 17475
+      md5: 199480643d817bdf170bee8e417c604e
+      size: 17330
     outs:
     - path: datasets/metadata/sensor_statistics.json
       hash: md5
-      md5: 4f28d05a553726456e09faab8fecb02b
-      size: 49650
+      md5: 8eded9e20f2908422d08d57e76b00dad
+      size: 49730
   run_simulation:
     cmd: python simulator/run_simulation.py
     deps:
@@ -296,5 +296,88 @@ stages:
     outs:
     - path: datasets/raw/extracted/sensor_simulation.csv
       hash: md5
-      md5: a4d9b5bcbeb4e16aa90d35550a258ae0
-      size: 58395941
+      md5: f91ad6894cb1ea0ca96ae7f7e02d84be
+      size: 69277675
+  build_sensor_quality:
+    cmd: python -m src.quality.build_sensor_quality
+    deps:
+    - path: config/params.yaml
+      hash: md5
+      md5: 83c7e08c9f356c09ca855dfe7843cd8f
+      size: 1914
+    - path: datasets/raw/extracted/sensor_selected.csv
+      hash: md5
+      md5: c4ce10be9a3a8308086260c8bd578581
+      size: 52736509
+    - path: src/common/config_loader.py
+      hash: md5
+      md5: 89278585afbc68f5c0e238165ef9d531
+      size: 1775
+    - path: src/quality/build_sensor_quality.py
+      hash: md5
+      md5: 02250119ca14caa15ee1f48c7c2f7ade
+      size: 9115
+    outs:
+    - path: datasets/quality/quality_report.json
+      hash: md5
+      md5: d6ae474e226d2f1795a0bc69e0e517ae
+      size: 50556
+    - path: datasets/quality/sensor_quality.csv
+      hash: md5
+      md5: 5e6335bdd4d38b6f3afd911fbbcef668
+      size: 64838081
+  build_dataset_statistics:
+    cmd: python -m src.analytics.build_dataset_statistics
+    deps:
+    - path: config/params.yaml
+      hash: md5
+      md5: 83c7e08c9f356c09ca855dfe7843cd8f
+      size: 1914
+    - path: datasets/quality/sensor_quality.csv
+      hash: md5
+      md5: 5e6335bdd4d38b6f3afd911fbbcef668
+      size: 64838081
+    - path: datasets/raw/extracted/sensor.csv
+      hash: md5
+      md5: ac2dc386843ab400a1048c9c1623daa4
+      size: 124058460
+    - path: datasets/raw/extracted/sensor_selected.csv
+      hash: md5
+      md5: c4ce10be9a3a8308086260c8bd578581
+      size: 52736509
+    - path: datasets/raw/extracted/sensor_simulation.csv
+      hash: md5
+      md5: f91ad6894cb1ea0ca96ae7f7e02d84be
+      size: 69277675
+    - path: datasets/raw/extracted/sensor_temporal.csv
+      hash: md5
+      md5: f91ad6894cb1ea0ca96ae7f7e02d84be
+      size: 69277675
+    - path: datasets/reports/duplicates
+      hash: md5
+      md5: d751713988987e9331980363e24189ce.dir
+      size: 0
+      nfiles: 0
+    - path: datasets/reports/invalid
+      hash: md5
+      md5: d751713988987e9331980363e24189ce.dir
+      size: 0
+      nfiles: 0
+    - path: datasets/reports/valid
+      hash: md5
+      md5: a17f664836e12c559493fb67e91e31da.dir
+      size: 93261
+      nfiles: 22
+    - path: src/analytics/build_dataset_statistics.py
+      hash: md5
+      md5: ddb07bf61d9cc8e24cb0ea5d2488fea0
+      size: 16162
+    - path: src/common/config_loader.py
+      hash: md5
+      md5: 89278585afbc68f5c0e238165ef9d531
+      size: 1775
+    outs:
+    - path: datasets/reports/statistics/dataset_statistics.json
+      hash: md5
+      md5: 416af8553104235e13e5007941c6a39d
+      size: 310729

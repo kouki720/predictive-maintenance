@@ -1,5 +1,3 @@
-
-from pathlib import Path
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -7,33 +5,26 @@ import platform
 
 import pandas as pd
 
+from src.common.config_loader import get_path
 
 
-PROJECT_ROOT = Path(".")
+# =====================================================
+# CONFIGURATION
+# =====================================================
 
-ORIGINAL_FILE = Path(
-    "datasets/raw/extracted/sensor.csv"
-)
+ORIGINAL_FILE = get_path("paths.datasets.sensor")
 
-SELECTED_FILE = Path(
-    "datasets/raw/extracted/sensor_selected.csv"
-)
+SELECTED_FILE = get_path("paths.datasets.sensor_selected")
 
-TEMPORAL_FILE = Path(
-    "datasets/raw/extracted/sensor_temporal.csv"
-)
+TEMPORAL_FILE = get_path("paths.datasets.sensor_temporal")
 
-METADATA_FILE = Path(
-    "datasets/metadata/sensor_metadata.json"
-)
+METADATA_FILE = get_path("paths.metadata.sensor")
 
-LINEAGE_DIR = Path(
-    "datasets/metadata/lineage"
-)
+LINEAGE_DIR = get_path("paths.metadata.lineage")
 
-MANIFEST_FILE = LINEAGE_DIR / "ingestion_manifest.json"
+MANIFEST_FILE = get_path("paths.metadata.ingestion_manifest")
 
-HISTORY_FILE = LINEAGE_DIR / "ingestion_history.json"
+HISTORY_FILE = get_path("paths.metadata.ingestion_history")
 
 PIPELINE_VERSION = "1.0.0"
 
@@ -78,7 +69,9 @@ def get_file_information(file_path):
     }
 
 
-
+# =====================================================
+# DATASET INFORMATION
+# =====================================================
 
 def get_dataset_information():
 
@@ -99,6 +92,9 @@ def get_dataset_information():
     }
 
 
+# =====================================================
+# HISTORY MANAGEMENT
+# =====================================================
 
 def load_history():
 
@@ -108,6 +104,10 @@ def load_history():
     with open(HISTORY_FILE, "r", encoding="utf-8") as file:
         return json.load(file)
 
+
+# =====================================================
+# LINEAGE TRACKING
+# =====================================================
 
 def track_lineage():
 

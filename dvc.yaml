@@ -157,3 +157,30 @@ stages:
       - datasets/raw/extracted/sensor_temporal.csv
     outs:
       - datasets/metadata/sensor_statistics.json
+
+  build_sensor_quality:
+    cmd: python -m src.quality.build_sensor_quality
+    deps:
+      - config/params.yaml
+      - src/common/config_loader.py
+      - src/quality/build_sensor_quality.py
+      - datasets/raw/extracted/sensor_selected.csv
+    outs:
+      - datasets/quality/sensor_quality.csv
+      - datasets/quality/quality_report.json
+  build_dataset_statistics:
+    cmd: python -m src.analytics.build_dataset_statistics
+    deps:
+      - config/params.yaml
+      - src/common/config_loader.py
+      - src/analytics/build_dataset_statistics.py
+      - datasets/raw/extracted/sensor.csv
+      - datasets/raw/extracted/sensor_selected.csv
+      - datasets/raw/extracted/sensor_simulation.csv
+      - datasets/raw/extracted/sensor_temporal.csv
+      - datasets/quality/sensor_quality.csv
+      - datasets/reports/valid
+      - datasets/reports/invalid
+      - datasets/reports/duplicates
+    outs:
+      - datasets/reports/statistics/dataset_statistics.json

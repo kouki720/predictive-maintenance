@@ -2,26 +2,19 @@
 from __future__ import annotations
 
 from pathlib import Path
+
 import gdown
+
+from src.common.config_loader import get_path, get_value
 
 
 # ============================================================
 # CONFIGURATION
 # ============================================================
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+DRIVE_FOLDER_URL = get_value("sources.reports_drive_folder_url")
 
-DRIVE_FOLDER_URL = (
-    "https://drive.google.com/drive/folders/"
-    "1hKo4r_UoUiydrez3pXBNl838TuXCCfcc"
-)
-
-STAGING_DIR = (
-    PROJECT_ROOT
-    / "datasets"
-    / "staging"
-    / "reports"
-)
+STAGING_DIR = get_path("paths.datasets.staging")
 
 
 # ============================================================
@@ -76,6 +69,11 @@ def download_reports() -> None:
         print("\nExisting reports will be preserved.")
         return
 
+    if not DRIVE_FOLDER_URL:
+        raise ValueError(
+            "Google Drive folder URL is missing from params.yaml."
+        )
+
     print("No existing PDF reports found.")
     print("Starting Google Drive download...")
 
@@ -96,7 +94,7 @@ def download_reports() -> None:
 
     if not reports:
         raise RuntimeError(
-
+            "No valid PDF reports were found after downloading."
         )
 
     print("\nPDF DOWNLOAD COMPLETED")

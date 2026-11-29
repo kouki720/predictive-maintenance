@@ -1,28 +1,23 @@
 
-from pathlib import Path
 import json
 
 import numpy as np
 import pandas as pd
+
+from src.common.config_loader import get_path
 
 
 # =====================================================
 # CONFIGURATION
 # =====================================================
 
-INPUT_FILE = Path(
-    "datasets/raw/extracted/sensor_temporal.csv"
-)
+INPUT_FILE = get_path("paths.datasets.sensor_temporal")
 
-METADATA_FILE = Path(
-    "datasets/metadata/sensor_metadata.json"
-)
+METADATA_FILE = get_path("paths.metadata.sensor")
 
-REPORT_DIR = Path(
-    "datasets/reports/validation"
-)
+REPORT_DIR = get_path("paths.reports.validation")
 
-REPORT_FILE = REPORT_DIR / "validation_report.json"
+REPORT_FILE = get_path("paths.reports.validation_report")
 
 
 # =====================================================

@@ -1,18 +1,18 @@
 
-from pathlib import Path
 import shutil
 
 import kagglehub
 import pandas as pd
 
+from src.common.config_loader import get_path
 
-# Configuration Kaggle
+
+# Configuration depuis params.yaml
 DATASET_ID = "nphantawee/pump-sensor-data"
 FILE_NAME = "sensor.csv"
 
-# Destination dans le projet
-OUTPUT_DIR = Path("datasets/raw/extracted")
-OUTPUT_FILE = OUTPUT_DIR / FILE_NAME
+OUTPUT_DIR = get_path("paths.datasets.extracted")
+OUTPUT_FILE = get_path("paths.datasets.sensor")
 
 
 def download_dataset() -> pd.DataFrame:
@@ -36,9 +36,12 @@ def download_dataset() -> pd.DataFrame:
 
         print("Dataset absent. Telechargement depuis Kaggle...")
 
-        dataset_path = Path(
-            kagglehub.dataset_download(DATASET_ID)
-        )
+        dataset_path = get_path(
+            "paths.datasets.extracted"
+        ).parent / "kaggle_download"
+
+        downloaded_path = kagglehub.dataset_download(DATASET_ID)
+        dataset_path = __import__("pathlib").Path(downloaded_path)
 
         print(f"\nDossier du dataset : {dataset_path}")
 

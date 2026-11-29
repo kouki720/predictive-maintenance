@@ -9,6 +9,8 @@ import urllib.request
 
 from pathlib import Path
 
+from src.common.config_loader import get_path, get_value
+
 
 # ============================================================
 # PROJECT CONFIGURATION
@@ -17,24 +19,13 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 # Main source dataset
-SOURCE_FILE = (
-    PROJECT_ROOT
-    / "datasets"
-    / "raw"
-    / "extracted"
-    / "sensor.csv"
-)
+SOURCE_FILE = get_path("paths.datasets.sensor")
 
 # Sensor statistics report
-STATISTICS_FILE = (
-    PROJECT_ROOT
-    / "datasets"
-    / "metadata"
-    / "sensor_statistics.json"
-)
+STATISTICS_FILE = get_path("paths.metadata.statistics")
 
 # FastAPI simulator
-SIMULATOR_BASE_URL = "http://127.0.0.1:8000"
+SIMULATOR_BASE_URL = get_value("simulation.api_url").rstrip("/")
 
 HEALTH_ENDPOINT = f"{SIMULATOR_BASE_URL}/health"
 
@@ -42,7 +33,7 @@ SIMULATION_ENDPOINT = (
     f"{SIMULATOR_BASE_URL}/api/simulation/run"
 )
 
-REQUEST_TIMEOUT = 30
+REQUEST_TIMEOUT = get_value("simulation.request_timeout", 30)
 
 
 # ============================================================

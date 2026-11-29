@@ -1,11 +1,21 @@
 
-from pathlib import Path
+from __future__ import annotations
 
 import pandas as pd
 
+from src.common.config_loader import get_path
 
-DATASET_PATH = Path("datasets/raw/extracted/sensor.csv")
 
+# =====================================================
+# CONFIGURATION
+# =====================================================
+
+DATASET_PATH = get_path("paths.datasets.sensor")
+
+
+# =====================================================
+# DATASET INSPECTION
+# =====================================================
 
 def inspect_dataset():
 
@@ -25,7 +35,10 @@ def inspect_dataset():
     print("-" * 40)
     print(f"Rows       : {df.shape[0]:,}")
     print(f"Columns    : {df.shape[1]}")
-    print(f"Memory     : {df.memory_usage(deep=True).sum() / (1024**2):.2f} MB")
+    print(
+        f"Memory     : "
+        f"{df.memory_usage(deep=True).sum() / (1024**2):.2f} MB"
+    )
 
     # 2. Colonnes et types
     print("\n2. COLUMN TYPES")
@@ -84,11 +97,18 @@ def inspect_dataset():
 
     if "machine_status" in df.columns:
 
-        print(df["machine_status"].value_counts(dropna=False).to_string())
+        print(
+            df["machine_status"]
+            .value_counts(dropna=False)
+            .to_string()
+        )
 
         print("\nStatus percentages:")
         print(
-            (df["machine_status"].value_counts(normalize=True, dropna=False) * 100)
+            (
+                df["machine_status"]
+                .value_counts(normalize=True, dropna=False) * 100
+            )
             .round(2)
             .to_string()
         )
@@ -120,6 +140,10 @@ def inspect_dataset():
     print("INSPECTION COMPLETED")
     print("=" * 60)
 
+
+# =====================================================
+# EXECUTION
+# =====================================================
 
 if __name__ == "__main__":
     inspect_dataset()

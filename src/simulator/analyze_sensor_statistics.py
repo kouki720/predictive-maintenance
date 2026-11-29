@@ -3,32 +3,19 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any
 
 import pandas as pd
+
+from src.common.config_loader import get_path
 
 
 # ============================================================
 # PATHS
 # ============================================================
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-
-INPUT_FILE = (
-    PROJECT_ROOT
-    / "datasets"
-    / "raw"
-    / "extracted"
-    / "sensor_temporal.csv"
-)
-
-OUTPUT_FILE = (
-    PROJECT_ROOT
-    / "datasets"
-    / "metadata"
-    / "sensor_statistics.json"
-)
+INPUT_FILE = get_path("paths.datasets.sensor_temporal")
+OUTPUT_FILE = get_path("paths.metadata.statistics")
 
 
 # ============================================================

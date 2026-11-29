@@ -6,26 +6,32 @@ import logging
 import shutil
 from pathlib import Path
 
+from src.common.config_loader import get_path
+
 
 # ============================================================
 # CONFIGURATION
 # ============================================================
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-
-VALIDATION_FILE = (
-    PROJECT_ROOT
-    / "datasets"
-    / "reports"
-    / "validation"
-    / "reports_validation.json"
+VALIDATION_FILE = get_path(
+    "paths.reports.reports_validation"
 )
 
-STORAGE_DIR = PROJECT_ROOT / "datasets" / "reports"
+STORAGE_DIR = get_path(
+    "paths.reports.root"
+)
 
-VALID_DIR = STORAGE_DIR / "valid"
-INVALID_DIR = STORAGE_DIR / "invalid"
-DUPLICATES_DIR = STORAGE_DIR / "duplicates"
+VALID_DIR = get_path(
+    "paths.reports.valid"
+)
+
+INVALID_DIR = get_path(
+    "paths.reports.invalid"
+)
+
+DUPLICATES_DIR = get_path(
+    "paths.reports.duplicates"
+)
 
 
 # ============================================================

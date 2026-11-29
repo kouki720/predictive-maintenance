@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import hashlib
@@ -7,23 +6,30 @@ import logging
 from datetime import datetime, timezone
 from pathlib import Path
 
+from src.common.config_loader import get_path
+
 
 # ============================================================
 # CONFIGURATION
 # ============================================================
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+REPORTS_DIR = get_path("paths.reports.root")
 
-REPORTS_DIR = PROJECT_ROOT / "datasets" / "reports"
-
-VALIDATION_FILE = (
-    REPORTS_DIR / "validation" / "reports_validation.json"
+VALIDATION_FILE = get_path(
+    "paths.reports.reports_validation"
 )
 
-METADATA_DIR = REPORTS_DIR / "metadata"
-INDIVIDUAL_METADATA_DIR = METADATA_DIR / "individual"
+METADATA_DIR = get_path(
+    "paths.reports.metadata"
+)
 
-GLOBAL_METADATA_FILE = METADATA_DIR / "reports_metadata.json"
+INDIVIDUAL_METADATA_DIR = get_path(
+    "paths.reports.individual"
+)
+
+GLOBAL_METADATA_FILE = get_path(
+    "paths.reports.reports_metadata"
+)
 
 
 # ============================================================
