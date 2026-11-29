@@ -103,6 +103,7 @@ stages:
   load_reports:
     cmd: python -m src.ingestion.load_reports
     deps:
+      - config/params.yaml
       - src/ingestion/load_reports.py
     outs:
       - datasets/staging/reports:

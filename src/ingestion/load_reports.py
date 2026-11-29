@@ -13,95 +13,128 @@ from src.common.config_loader import get_path, get_value
 # ============================================================
 
 DRIVE_FOLDER_URL = get_value("sources.reports_drive_folder_url")
-
 STAGING_DIR = get_path("paths.datasets.staging")
 
 
 # ============================================================
-# CHECK EXISTING REPORTS
+# EXISTING REPORTS
 # ============================================================
 
 def get_existing_reports() -> list[Path]:
-    """
-    Return existing PDF reports in the staging directory.
-    """
+    """Return existing PDF reports."""
 
     if not STAGING_DIR.exists():
         return []
 
     return sorted(
-        file_path
-        for file_path in STAGING_DIR.rglob("*")
-        if file_path.is_file()
-        and file_path.suffix.lower() == ".pdf"
-        and file_path.stat().st_size > 0
+        path
+        for path in STAGING_DIR.rglob("*")
+        if path.is_file()
+        and path.suffix.lower() == ".pdf"
+        and path.stat().st_size > 0
     )
 
 
 # ============================================================
-# DOWNLOAD REPORTS
+# DOWNLOAD NEW REPORTS
 # ============================================================
 
 def download_reports() -> None:
-    """
-    Download PDF reports only when no existing PDF is found.
-    Existing reports are preserved.
-    """
+    """Download only PDF reports whose names do not exist in staging."""
 
     print("\n" + "=" * 60)
     print("PDF REPORTS ACQUISITION")
     print("=" * 60)
-
-    STAGING_DIR.mkdir(parents=True, exist_ok=True)
-
-    # Check whether reports already exist
-    existing_reports = get_existing_reports()
-
-    if existing_reports:
-        print(
-            f"{len(existing_reports)} existing PDF report(s) found."
-        )
-        print("Google Drive download skipped.")
-
-        for report in existing_reports:
-            print(f"Existing report: {report.name}")
-
-        print("\nExisting reports will be preserved.")
-        return
 
     if not DRIVE_FOLDER_URL:
         raise ValueError(
             "Google Drive folder URL is missing from params.yaml."
         )
 
-    print("No existing PDF reports found.")
-    print("Starting Google Drive download...")
+    STAGING_DIR.mkdir(parents=True, exist_ok=True)
 
-    downloaded_files = gdown.download_folder(
+    existing_reports = get_existing_reports()
+
+    existing_names = {
+        report.name.lower()
+        for report in existing_reports
+    }
+
+    print(f"Existing PDF reports: {len(existing_reports)}")
+
+    # --------------------------------------------------------
+    # Retrieve Google Drive listing WITHOUT downloading files
+    # --------------------------------------------------------
+
+    print("\nReading Google Drive folder contents...")
+
+    drive_files = gdown.download_folder(
         url=DRIVE_FOLDER_URL,
         output=str(STAGING_DIR),
-        quiet=False,
+        quiet=True,
         use_cookies=False,
+        skip_download=True,
     )
 
-    if not downloaded_files:
+    if drive_files is None:
         raise RuntimeError(
-            "Google Drive download returned no files."
+            "Unable to retrieve Google Drive folder contents."
         )
 
-    # Verify downloaded reports
-    reports = get_existing_reports()
+    added_count = 0
+    skipped_count = 0
 
-    if not reports:
-        raise RuntimeError(
-            "No valid PDF reports were found after downloading."
+    # --------------------------------------------------------
+    # Compare names BEFORE downloading
+    # --------------------------------------------------------
+
+    for drive_file in drive_files:
+
+        file_name = Path(drive_file.path).name
+
+        if Path(file_name).suffix.lower() != ".pdf":
+            continue
+
+        if file_name.lower() in existing_names:
+            skipped_count += 1
+            print(f"Already exists - download skipped: {file_name}")
+            continue
+
+        destination = STAGING_DIR / file_name
+
+        print(f"\nDownloading new report: {file_name}")
+
+        result = gdown.download(
+            id=drive_file.id,
+            output=str(destination),
+            quiet=False,
+            use_cookies=False,
         )
 
-    print("\nPDF DOWNLOAD COMPLETED")
-    print(f"Downloaded/available PDF reports: {len(reports)}")
+        if result is None or not destination.is_file():
+            raise RuntimeError(
+                f"Failed to download: {file_name}"
+            )
 
-    for report in reports:
-        print(f"- {report.name}")
+        existing_names.add(file_name.lower())
+        added_count += 1
+
+        print(f"Downloaded: {file_name}")
+
+    # --------------------------------------------------------
+    # Final verification
+    # --------------------------------------------------------
+
+    final_reports = get_existing_reports()
+
+    print("\n" + "=" * 60)
+    print("PDF REPORTS ACQUISITION COMPLETED")
+    print("=" * 60)
+
+    print(f"New reports downloaded: {added_count}")
+    print(f"Existing reports skipped: {skipped_count}")
+    print(f"Total PDF reports: {len(final_reports)}")
+    print(f"Staging directory: {STAGING_DIR}")
 
 
 # ============================================================
