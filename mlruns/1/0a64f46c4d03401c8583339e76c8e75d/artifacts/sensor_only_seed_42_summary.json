@@ -1,0 +1,11 @@
+{
+    "model": "sensor_only_bilstm",
+    "seed": 42,
+    "best_epoch": 2,
+    "best_validation_pr_auc": 0.9853464922478247,
+    "epochs_completed": 14,
+    "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\datasets\\training\\sensor_only\\checkpoints\\sensor_only_seed_42_best.pt",
+    "history": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\datasets\\training\\sensor_only\\results\\sensor_only_seed_42_history.csv",
+    "device": "cuda",
+    "trainable_parameters": 205185
+}

@@ -8,501 +8,243 @@ import pandas as pd
 from src.common.config_loader import get_path
 
 
-# ============================================================
-# CONFIGURATION
-# ============================================================
+HISTORY_HOURS = 24
+HORIZON_MINUTES = 60
 
-SENSOR_FILE = Path(
-    get_path("paths.datasets.sensor_temporal")
-)
-
-REPORT_FILE = Path(
-    get_path("paths.reports.reports_extracted")
-)
-
-OUTPUT_DIR = Path(
-    get_path("paths.fusion.root")
-)
-
-SEQUENCE_FILE = Path(
-    get_path("paths.fusion.sensor_sequences")
-)
-
-REPORT_TEXT_FILE = Path(
-    get_path("paths.fusion.report_text")
-)
-
-MANIFEST_FILE = Path(
-    get_path("paths.fusion.manifest")
-)
-
-START_DATE = pd.Timestamp("2026-04-01")
-END_DATE = pd.Timestamp("2026-11-01")
-
-EXPECTED_REPORTS = 31
-EXPECTED_SENSORS = 20
-EXPECTED_HOURLY_SAMPLES = 168
-EXPECTED_ROWS_PER_HOUR = 60
-
-# Correction décidée pour le projet.
-REPORT_PERIOD_OVERRIDES = {
-    "RPT-MNT-P23": {
-        "start": "2026-09-02"
-    }
+STATUS_MAPPING = {
+    "NORMAL": 0,
+    "RECOVERING": 1,
+    "BROKEN": 1,
 }
 
 
-# ============================================================
-# LOAD SENSOR DATA
-# ============================================================
+def main():
+    print("\n========== SENSOR SEQUENCE PREPARATION ==========\n")
 
-def load_sensor_data():
+    source_path = Path(get_path("paths.datasets.sensor_temporal"))
+    output_path = Path(get_path("paths.fusion.sensor_sequences"))
+    manifest_path = Path(get_path("paths.fusion.manifest"))
 
-    print("\n[1/6] Loading sensor dataset...")
+    if not source_path.exists():
+        raise FileNotFoundError(
+            f"Source dataset not found: {source_path}"
+        )
 
-    if not SENSOR_FILE.exists():
-        raise FileNotFoundError(SENSOR_FILE)
+    print(f"Source: {source_path}")
+    print("Loading original temporal dataset...")
 
-    df = pd.read_csv(SENSOR_FILE)
+    df = pd.read_csv(source_path)
 
-    if "timestamp" not in df.columns:
+    required_columns = {"timestamp", "machine_status"}
+    missing_columns = required_columns - set(df.columns)
+
+    if missing_columns:
         raise ValueError(
-            "The sensor dataset must contain a timestamp column."
+            f"Missing required columns: {sorted(missing_columns)}"
         )
 
     df["timestamp"] = pd.to_datetime(
-        df["timestamp"],
-        errors="coerce"
+        df["timestamp"], errors="coerce"
     )
 
-    df = df.dropna(subset=["timestamp"])
-
-    df = df[
-        (df["timestamp"] >= START_DATE)
-        & (df["timestamp"] < END_DATE)
-    ].copy()
-
-    df = df.sort_values("timestamp")
-
-    if df.empty:
-        raise ValueError(
-            "No sensor measurements found in the selected period."
-        )
+    df = df.dropna(subset=["timestamp", "machine_status"])
+    df = df.sort_values("timestamp").reset_index(drop=True)
 
     if df["timestamp"].duplicated().any():
+        raise ValueError("Duplicate timestamps detected.")
+
+    status = df["machine_status"].astype(str).str.upper()
+
+    unknown_status = sorted(
+        set(status.unique()) - set(STATUS_MAPPING)
+    )
+
+    if unknown_status:
         raise ValueError(
-            "Duplicate timestamps detected. "
-            "Resolve them before temporal aggregation."
+            f"Unknown machine statuses: {unknown_status}"
         )
 
-    excluded_columns = {
+    # Identify sensor columns only.
+    excluded = {
         "timestamp",
-        "machine_status"
+        "machine_status",
     }
 
     sensor_columns = [
         col for col in df.columns
-        if col not in excluded_columns
+        if col not in excluded
+        and pd.api.types.is_numeric_dtype(df[col])
     ]
 
-    for col in sensor_columns:
-        df[col] = pd.to_numeric(
-            df[col],
-            errors="coerce"
-        )
+    if not sensor_columns:
+        raise ValueError("No numeric sensor columns found.")
 
-    sensor_columns = [
-        col for col in sensor_columns
-        if df[col].notna().any()
-    ]
+    print(f"Rows: {len(df):,}")
+    print(f"Sensors: {len(sensor_columns)}")
 
-    if len(sensor_columns) != EXPECTED_SENSORS:
-        raise ValueError(
-            f"Expected {EXPECTED_SENSORS} sensors, "
-            f"found {len(sensor_columns)}: {sensor_columns}"
-        )
-
-    print(f"Rows selected: {len(df):,}")
-    print(f"Sensors selected: {len(sensor_columns)}")
-    print(
-        f"Period: {df['timestamp'].min()} "
-        f"-> {df['timestamp'].max()}"
+    # Convert sensor values to numeric.
+    df[sensor_columns] = df[sensor_columns].apply(
+        pd.to_numeric, errors="coerce"
     )
 
-    return df, sensor_columns
+    df["_target"] = status.map(STATUS_MAPPING).astype("int8")
 
-
-# ============================================================
-# HOURLY SENSOR AGGREGATION
-# ============================================================
-
-def aggregate_sensor_data(df, sensor_columns):
-
-    print("\n[2/6] Aggregating sensor measurements hourly...")
-
+    # Hourly aggregation: mean, standard deviation and
+    # missing-value fraction for each sensor.
     indexed = df.set_index("timestamp")
 
     hourly_mean = indexed[sensor_columns].resample("1h").mean()
     hourly_std = indexed[sensor_columns].resample("1h").std()
-    hourly_count = indexed[sensor_columns].resample("1h").count()
+    hourly_missing = (
+        indexed[sensor_columns]
+        .resample("1h")
+        .apply(lambda x: x.isna().mean())
+    )
 
-    # Standard deviation of a single observation is undefined.
-    # Zero is used only for that statistical case.
-    hourly_std = hourly_std.fillna(0)
-
-    missing_fraction = (
-        1 - hourly_count / EXPECTED_ROWS_PER_HOUR
-    ).clip(0, 1)
+    hourly_target = indexed["_target"].resample("1h").last()
 
     feature_frames = []
-    feature_names = []
 
     for sensor in sensor_columns:
-
         feature_frames.append(
-            hourly_mean[[sensor]].rename(
-                columns={sensor: f"{sensor}__mean"}
+            hourly_mean[sensor].rename(f"{sensor}_mean")
+        )
+        feature_frames.append(
+            hourly_std[sensor].rename(f"{sensor}_std")
+        )
+        feature_frames.append(
+            hourly_missing[sensor].rename(
+                f"{sensor}_missing_fraction"
             )
         )
-        feature_names.append(f"{sensor}__mean")
 
-        feature_frames.append(
-            hourly_std[[sensor]].rename(
-                columns={sensor: f"{sensor}__std"}
-            )
-        )
-        feature_names.append(f"{sensor}__std")
+    features = pd.concat(feature_frames, axis=1)
 
-        feature_frames.append(
-            missing_fraction[[sensor]].rename(
-                columns={sensor: f"{sensor}__missing_fraction"}
-            )
-        )
-        feature_names.append(
-            f"{sensor}__missing_fraction"
-        )
+    # Keep only hours with an observed target.
+    valid_hours = hourly_target.notna()
+    features = features.loc[valid_hours]
+    hourly_target = hourly_target.loc[valid_hours]
 
-    hourly_features = pd.concat(
-        feature_frames,
-        axis=1
+    # Do not silently bridge gaps in the hourly timeline.
+    expected_index = pd.date_range(
+        start=features.index.min(),
+        end=features.index.max(),
+        freq="1h",
     )
 
-    print(f"Hourly rows: {len(hourly_features):,}")
-    print(f"Features per hour: {len(feature_names)}")
-
-    return hourly_features, feature_names
-
-
-# ============================================================
-# LOAD REPORTS
-# ============================================================
-
-def load_reports():
-
-    print("\n[3/6] Loading extracted reports...")
-
-    if not REPORT_FILE.exists():
-        raise FileNotFoundError(REPORT_FILE)
-
-    with REPORT_FILE.open(
-        "r",
-        encoding="utf-8"
-    ) as file:
-        data = json.load(file)
-
-    reports = data["reports"]
-
-    if len(reports) != EXPECTED_REPORTS:
+    if not features.index.equals(expected_index):
         raise ValueError(
-            f"Expected {EXPECTED_REPORTS} reports, "
-            f"found {len(reports)}."
+            "Hourly timeline contains missing hours. "
+            "Resolve or explicitly handle these gaps before "
+            "building sequences."
         )
 
-    return reports
+    X_list = []
+    y_list = []
+    sequence_masks = []
+    missing_masks = []
+    sample_timestamps = []
 
+    feature_values = features.to_numpy(dtype=np.float32)
+    target_values = hourly_target.to_numpy(dtype=np.int8)
 
-# ============================================================
-# TEMPORAL ALIGNMENT
-# ============================================================
+    # A sample ending at hour t uses [t-24h, t).
+    # Its target is the machine state at t+60 minutes.
+    for end in range(HISTORY_HOURS, len(features)):
+        target_position = end
 
-def align_reports_with_sensors(
-    reports,
-    hourly_features,
-    feature_names
-):
-
-    print("\n[4/6] Aligning reports with sensor sequences...")
-
-    sequences = []
-    lengths = []
-    report_ids = []
-    report_starts = []
-    report_ends = []
-    report_texts = []
-    manifest_records = []
-
-    max_length = EXPECTED_HOURLY_SAMPLES
-
-    for report in reports:
-
-        metadata = report["metadata"]
-        report_id = metadata["report_id"]
-
-        start_value = metadata["period"]["start"]
-        end_value = metadata["period"]["end"]
-
-        # Apply the explicit project correction.
-        override = REPORT_PERIOD_OVERRIDES.get(
-            report_id,
-            {}
+        target_time = features.index[target_position] + pd.Timedelta(
+            minutes=HORIZON_MINUTES
         )
 
-        start_value = override.get(
-            "start",
-            start_value
-        )
+        source_target_time = target_time
 
-        end_value = override.get(
-            "end",
-            end_value
-        )
+        if source_target_time not in indexed.index:
+            # The target must correspond to an exact source timestamp.
+            continue
 
-        start = pd.Timestamp(start_value)
-        end = pd.Timestamp(end_value)
+        window = feature_values[
+            end - HISTORY_HOURS:end
+        ]
 
-        if end < start:
-            raise ValueError(
-                f"Invalid period for {report_id}"
-            )
+        if window.shape != (HISTORY_HOURS, len(sensor_columns) * 3):
+            continue
 
-        # End date is inclusive.
-        period_end_exclusive = end + pd.Timedelta(days=1)
+        target_row = indexed.loc[source_target_time, "_target"]
 
-        expected_index = pd.date_range(
-            start=start,
-            end=period_end_exclusive,
-            freq="1h",
-            inclusive="left"
-        )
+        if isinstance(target_row, pd.Series):
+            raise ValueError("Duplicate target timestamp.")
 
-        if len(expected_index) > max_length:
-            raise ValueError(
-                f"{report_id} exceeds {max_length} hours."
-            )
+        # Preserve NaNs; masks indicate missing feature values.
+        missing_mask = np.isnan(window)
+        sequence_mask = np.ones(HISTORY_HOURS, dtype=np.uint8)
 
-        sequence = hourly_features.reindex(
-            expected_index
-        )
+        X_list.append(window)
+        y_list.append(int(target_row))
+        sequence_masks.append(sequence_mask)
+        missing_masks.append(missing_mask)
+        sample_timestamps.append(features.index[end].isoformat())
 
-        values = sequence.to_numpy(
-            dtype=np.float32
-        )
+    if not X_list:
+        raise ValueError("No valid sequences were generated.")
 
-        sequence_length = len(values)
+    X = np.asarray(X_list, dtype=np.float32)
+    y = np.asarray(y_list, dtype=np.int8)
+    sequence_mask = np.asarray(sequence_masks, dtype=np.uint8)
+    missing_mask = np.asarray(missing_masks, dtype=bool)
 
-        # Padding is zero, and the true length is stored separately.
-        padded = np.zeros(
-            (max_length, len(feature_names)),
-            dtype=np.float32
-        )
-
-        padded[:sequence_length] = values
-
-        sequences.append(padded)
-        lengths.append(sequence_length)
-
-        report_ids.append(report_id)
-        report_starts.append(start.strftime("%Y-%m-%d"))
-        report_ends.append(end.strftime("%Y-%m-%d"))
-
-        sections = report["sections"]
-
-        semantic_text = report.get(
-            "semantic_text",
-            ""
-        )
-
-        report_texts.append({
-            "report_id": report_id,
-            "period": {
-                "start": start.strftime("%Y-%m-%d"),
-                "end": end.strftime("%Y-%m-%d")
-            },
-            "semantic_text": semantic_text,
-            "technical_findings": sections.get(
-                "technical_findings", ""
-            ),
-            "diagnosis": sections.get(
-                "diagnosis", ""
-            ),
-            "recommendations": sections.get(
-                "recommendations", ""
-            )
-        })
-
-        manifest_records.append({
-            "report_id": report_id,
-            "period_start": start.strftime("%Y-%m-%d"),
-            "period_end": end.strftime("%Y-%m-%d"),
-            "sequence_length_hours": sequence_length,
-            "sensor_features": len(feature_names),
-            "source_pdf": metadata["filename"],
-            "period_corrected": bool(override)
-        })
-
-        print(
-            f"{report_id}: "
-            f"{sequence_length} hourly observations"
-        )
-
-    X = np.stack(sequences)
-
-    return (
-        X,
-        np.array(lengths, dtype=np.int32),
-        np.array(report_ids, dtype=str),
-        np.array(report_starts, dtype=str),
-        np.array(report_ends, dtype=str),
-        report_texts,
-        manifest_records
-    )
-
-
-# ============================================================
-# SAVE OUTPUTS
-# ============================================================
-
-def save_outputs(
-    X,
-    lengths,
-    report_ids,
-    report_starts,
-    report_ends,
-    feature_names,
-    report_texts,
-    manifest_records
-):
-
-    print("\n[5/6] Saving fusion datasets...")
-
-    OUTPUT_DIR.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
 
     np.savez_compressed(
-        SEQUENCE_FILE,
+        output_path,
         X=X,
-        lengths=lengths,
-        report_ids=report_ids,
-        report_starts=report_starts,
-        report_ends=report_ends,
-        feature_names=np.array(feature_names, dtype=str)
+        y=y,
+        sequence_mask=sequence_mask,
+        missing_mask=missing_mask,
+        sensor_columns=np.asarray(sensor_columns),
+        feature_names=np.asarray(features.columns),
+        timestamps=np.asarray(sample_timestamps),
     )
-
-    with REPORT_TEXT_FILE.open(
-        "w",
-        encoding="utf-8"
-    ) as file:
-        json.dump(
-            report_texts,
-            file,
-            ensure_ascii=False,
-            indent=4
-        )
 
     manifest = {
-        "project": "predictive-maintenance",
-        "fusion_strategy": "intermediate_fusion",
-        "period": {
-            "start": START_DATE.strftime("%Y-%m-%d"),
-            "end": "2026-10-31"
+        "source": str(source_path),
+        "output": str(output_path),
+        "history_hours": HISTORY_HOURS,
+        "prediction_horizon_minutes": HORIZON_MINUTES,
+        "target_definition": {
+            "NORMAL": 0,
+            "RECOVERING": 1,
+            "BROKEN": 1,
         },
-        "sensor_aggregation": {
-            "frequency": "1h",
-            "statistics": [
-                "mean",
-                "std",
-                "missing_fraction"
-            ],
-            "sensor_count": EXPECTED_SENSORS,
-            "feature_count": len(feature_names),
-            "sequence_max_length": EXPECTED_HOURLY_SAMPLES
-        },
-        "report_count": len(report_ids),
+        "sensor_count": len(sensor_columns),
+        "features_per_hour": len(sensor_columns) * 3,
         "sequence_shape": list(X.shape),
-        "report_alignment": manifest_records
+        "target_shape": list(y.shape),
+        "class_distribution": {
+            "NORMAL": int((y == 0).sum()),
+            "NON_NORMAL": int((y == 1).sum()),
+        },
+        "missing_feature_values": int(missing_mask.sum()),
+        "infinities": int(np.isinf(X).sum()),
+        "nan_values": int(np.isnan(X).sum()),
+        "machine_status_used_as_input": False,
     }
 
-    with MANIFEST_FILE.open(
-        "w",
-        encoding="utf-8"
-    ) as file:
-        json.dump(
-            manifest,
-            file,
-            ensure_ascii=False,
-            indent=4
-        )
+    with open(manifest_path, "w", encoding="utf-8") as file:
+        json.dump(manifest, file, indent=4, ensure_ascii=False)
 
-    print(f"Sensor sequences: {SEQUENCE_FILE}")
-    print(f"Report text: {REPORT_TEXT_FILE}")
-    print(f"Manifest: {MANIFEST_FILE}")
-
-
-# ============================================================
-# MAIN
-# ============================================================
-
-def main():
-
-    print("\n" + "=" * 65)
-    print("MULTIMODAL FUSION DATA PREPARATION")
-    print("=" * 65)
-
-    df, sensor_columns = load_sensor_data()
-
-    hourly_features, feature_names = aggregate_sensor_data(
-        df,
-        sensor_columns
-    )
-
-    reports = load_reports()
-
-    (
-        X,
-        lengths,
-        report_ids,
-        report_starts,
-        report_ends,
-        report_texts,
-        manifest_records
-    ) = align_reports_with_sensors(
-        reports,
-        hourly_features,
-        feature_names
-    )
-
-    save_outputs(
-        X,
-        lengths,
-        report_ids,
-        report_starts,
-        report_ends,
-        feature_names,
-        report_texts,
-        manifest_records
-    )
-
-    print("\n[6/6] Final validation")
-
-    print(f"Number of reports: {len(report_ids)}")
-    print(f"Tensor shape: {X.shape}")
-    print(f"Minimum sequence length: {lengths.min()}")
-    print(f"Maximum sequence length: {lengths.max()}")
-    print(f"Feature count: {len(feature_names)}")
-
-    print("\nFusion preparation completed.")
+    print("\n========== RESULTS ==========")
+    print(f"X shape: {X.shape}")
+    print(f"y shape: {y.shape}")
+    print(f"NORMAL: {(y == 0).sum():,}")
+    print(f"NON_NORMAL: {(y == 1).sum():,}")
+    print(f"Missing values: {missing_mask.sum():,}")
+    print(f"NaN values: {np.isnan(X).sum():,}")
+    print(f"Infinities: {np.isinf(X).sum():,}")
+    print(f"Saved: {output_path}")
+    print(f"Manifest: {manifest_path}")
+    print("\nPreparation completed.")
 
 
 if __name__ == "__main__":
