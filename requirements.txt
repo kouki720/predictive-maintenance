@@ -31,3 +31,4 @@ pytest
 # Security dependencies - retained provisionally
 pyOpenSSL==24.2.1
 cryptography==43.0.3
+mlflow

@@ -47,7 +47,8 @@ paths:
     dataset_statistics: datasets/reports/statistics/dataset_statistics.json
     extracted: datasets/reports/extracted
     reports_extracted: datasets/reports/extracted/reports_extracted.json
-
+  training:
+    sensor_only: datasets/training/sensor_only
   quality:
     root: datasets/quality
     sensor_dataset: datasets/quality/sensor_quality.csv

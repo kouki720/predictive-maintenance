@@ -51,3 +51,9 @@ datasets/**
 # ==============================
 .DS_Store
 Thumbs.db
+
+# MLflow local tracking
+mlruns/
+mlflow.db
+mlflow.db-shm
+mlflow.db-wal
