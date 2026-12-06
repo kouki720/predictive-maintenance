@@ -7,3 +7,4 @@ pypdf==6.21.4
 fastapi==0.162.0
 uvicorn
 pytest
+dvc>=3,<4
