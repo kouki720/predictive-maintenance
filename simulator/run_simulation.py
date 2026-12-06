@@ -7,12 +7,12 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-SELECTED_FILE = (
+PRE_SIMULATION_FILE = (
     PROJECT_ROOT
     / "datasets"
     / "raw"
     / "extracted"
-    / "sensor_selected.csv"
+    / "sensor_pre_simulation.csv"
 )
 
 SIMULATION_FILE = (
@@ -28,20 +28,32 @@ API_URL = "http://127.0.0.1:8000"
 
 def prepare_dataset():
 
-    if not SELECTED_FILE.exists():
+    if not PRE_SIMULATION_FILE.exists():
         raise FileNotFoundError(
-            f"Dataset source introuvable : {SELECTED_FILE}"
+            f"Dataset intermédiaire introuvable : "
+            f"{PRE_SIMULATION_FILE}"
         )
 
-    # Initialisation uniquement lors de la première exécution.
-    # Ne jamais écraser les données déjà simulées.
-    if not SIMULATION_FILE.exists():
-        shutil.copy2(SELECTED_FILE, SIMULATION_FILE)
+    if PRE_SIMULATION_FILE.stat().st_size == 0:
+        raise ValueError(
+            "Le dataset intermédiaire est vide."
+        )
 
-        print("Dataset de simulation initialisé.")
+    SIMULATION_FILE.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
-    else:
-        print("Dataset de simulation existant conservé.")
+    # Réinitialisation contrôlée depuis le dataset intermédiaire.
+    # Le simulateur travaille ensuite sur sensor_simulation.csv.
+    shutil.copy2(
+        PRE_SIMULATION_FILE,
+        SIMULATION_FILE
+    )
+
+    print("Dataset de simulation initialisé.")
+    print(f"Source : {PRE_SIMULATION_FILE}")
+    print(f"Destination : {SIMULATION_FILE}")
 
 
 def call_simulation_api():
@@ -55,8 +67,13 @@ def call_simulation_api():
 
         health = json.load(response)
 
-    if health.get("status", "").lower() not in ("ok", "healthy"):
-        raise RuntimeError("FastAPI simulator is not healthy.")
+    if health.get("status", "").lower() not in (
+        "ok",
+        "healthy"
+    ):
+        raise RuntimeError(
+            "FastAPI simulator is not healthy."
+        )
 
     request = urllib.request.Request(
         f"{API_URL}/api/simulation/run",
@@ -80,6 +97,25 @@ def call_simulation_api():
     print("FastAPI simulation completed successfully.")
 
 
+def validate_simulation_output():
+
+    if not SIMULATION_FILE.exists():
+        raise FileNotFoundError(
+            "Le fichier de simulation n'a pas été créé."
+        )
+
+    if SIMULATION_FILE.stat().st_size == 0:
+        raise ValueError(
+            "Le fichier de simulation est vide."
+        )
+
+    print(f"Simulation output: {SIMULATION_FILE}")
+    print(
+        f"Output size: "
+        f"{SIMULATION_FILE.stat().st_size:,} bytes"
+    )
+
+
 def main():
 
     print("=" * 60)
@@ -89,6 +125,12 @@ def main():
     prepare_dataset()
 
     call_simulation_api()
+
+    validate_simulation_output()
+
+    print("=" * 60)
+    print("FASTAPI SENSOR SIMULATION COMPLETED")
+    print("=" * 60)
 
 
 if __name__ == "__main__":

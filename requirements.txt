@@ -1,11 +1,33 @@
-fastapi==0.162.0
-gdown==6.5.1
-kagglehub==1.0.3
+
+# Core data processing
 numpy==2.5.4
 pandas==3.1.1
+matplotlib
+
+# Configuration
+PyYAML
+
+# Data ingestion
+kagglehub==1.0.3
+gdown==6.5.1
+
+# PDF processing
 pypdf==6.21.4
-dvc
+
+# API
+fastapi==0.162.0
+uvicorn
+
+# Data version control
 dvc[gdrive]
+
+# Deep learning - report encoding
+torch
+transformers
+
+# Testing
+pytest
+
+# Security dependencies - retained provisionally
 pyOpenSSL==24.2.1
 cryptography==43.0.3
-matplotlib

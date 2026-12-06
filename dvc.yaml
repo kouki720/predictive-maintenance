@@ -21,28 +21,81 @@ stages:
     outs:
       - datasets/raw/extracted/sensor_selected.csv
 
+
   # ==================================================
-  # 2. FASTAPI SENSOR SIMULATION
+  # 2. SENSOR AUGMENTATION AND MISSING PERIOD
+  # ==================================================
+
+  augment_sensor_data:
+    cmd: python -m src.analytics.augment_sensor_data
+    deps:
+      - config/params.yaml
+      - src/common/config_loader.py
+      - src/analytics/augment_sensor_data.py
+      - datasets/raw/extracted/sensor_selected.csv
+    outs:
+      - datasets/quality/sensor_augmented.csv
+
+  validate_augmentation:
+    cmd: python -m src.analytics.validate_augmentation
+    deps:
+      - config/params.yaml
+      - src/common/config_loader.py
+      - src/analytics/validate_augmentation.py
+      - datasets/raw/extracted/sensor_selected.csv
+      - datasets/quality/sensor_augmented.csv
+    outs:
+      - datasets/quality/augmentation_validation.json
+
+  analyze_augmentation_distribution:
+    cmd: python -m src.analytics.analyze_augmentation_distribution
+    deps:
+      - config/params.yaml
+      - src/common/config_loader.py
+      - src/analytics/analyze_augmentation_distribution.py
+      - datasets/raw/extracted/sensor_selected.csv
+      - datasets/quality/sensor_augmented.csv
+      - datasets/quality/augmentation_validation.json
+    outs:
+      - datasets/quality/augmentation_distribution.csv
+      - datasets/quality/distribution_plots
+
+  generate_missing_period:
+    cmd: python -m src.analytics.generate_missing_period
+    deps:
+      - config/params.yaml
+      - src/common/config_loader.py
+      - src/analytics/generate_missing_period.py
+      - datasets/raw/extracted/sensor_selected.csv
+      - datasets/quality/sensor_augmented.csv
+      - datasets/quality/augmentation_distribution.csv
+    outs:
+      - datasets/raw/extracted/sensor_pre_simulation.csv
+
+
+  # ==================================================
+  # 3. FASTAPI SENSOR SIMULATION
   # ==================================================
 
   run_simulation:
     cmd: python simulator/run_simulation.py
     deps:
       - simulator/run_simulation.py
-      - datasets/raw/extracted/sensor_selected.csv
       - simulator/app/main.py
       - simulator/app/core/config.py
       - simulator/app/routes/simulation.py
       - simulator/app/services/simulation_service.py
       - simulator/app/services/dataset_service.py
       - simulator/app/services/time_service.py
+      - datasets/raw/extracted/sensor_pre_simulation.csv
     outs:
       - datasets/raw/extracted/sensor_simulation.csv:
           persist: true
     always_changed: true
 
+
   # ==================================================
-  # 3. TEMPORAL DATA MANAGEMENT
+  # 4. TEMPORAL DATA MANAGEMENT
   # ==================================================
 
   manage_temporal_data:
@@ -53,8 +106,9 @@ stages:
     outs:
       - datasets/raw/extracted/sensor_temporal.csv
 
+
   # ==================================================
-  # 4. SENSOR METADATA / VALIDATION / LINEAGE
+  # 5. SENSOR METADATA / VALIDATION / LINEAGE
   # ==================================================
 
   create_sensor_metadata:
@@ -96,10 +150,12 @@ stages:
       - datasets/bronze/pump_sensor_data:
           persist: true
 
+
   # ==================================================
-  # 5. PDF REPORTS PIPELINE
+  # 6. PDF REPORTS PIPELINE
   # ==================================================
 
+  
   load_reports:
     cmd: python -m src.ingestion.load_reports
     deps:
@@ -108,6 +164,8 @@ stages:
     outs:
       - datasets/staging/reports:
           persist: true
+    always_changed: true
+
 
   validate_reports:
     cmd: python -m src.validation.validate_reports
@@ -147,8 +205,9 @@ stages:
     outs:
       - datasets/reports/lineage/reports_lineage.json
 
+
   # ==================================================
-  # 6. SENSOR STATISTICS
+  # 7. SENSOR STATISTICS AND QUALITY
   # ==================================================
 
   analyze_sensor_statistics:
@@ -169,6 +228,7 @@ stages:
     outs:
       - datasets/quality/sensor_quality.csv
       - datasets/quality/quality_report.json
+
   build_dataset_statistics:
     cmd: python -m src.analytics.build_dataset_statistics
     deps:
