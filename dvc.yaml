@@ -6,7 +6,7 @@ stages:
   # ==================================================
 
   download_data:
-    cmd: python -m src.ingestion.download_data
+    cmd: python -m src.ingestion.download_data >> logs/pipeline.log 2>&1
     deps:
       - src/ingestion/download_data.py
     outs:
@@ -14,7 +14,7 @@ stages:
           persist: true
 
   select_sensors:
-    cmd: python -m src.ingestion.select_sensors
+    cmd: python -m src.ingestion.select_sensors >> logs/pipeline.log 2>&1
     deps:
       - src/ingestion/select_sensors.py
       - datasets/raw/extracted/sensor.csv
@@ -27,7 +27,7 @@ stages:
   # ==================================================
 
   augment_sensor_data:
-    cmd: python -m src.analytics.augment_sensor_data
+    cmd: python -m src.analytics.augment_sensor_data >> logs/pipeline.log 2>&1
     deps:
       - config/params.yaml
       - src/common/config_loader.py
@@ -37,7 +37,7 @@ stages:
       - datasets/quality/sensor_augmented.csv
 
   validate_augmentation:
-    cmd: python -m src.analytics.validate_augmentation
+    cmd: python -m src.analytics.validate_augmentation >> logs/pipeline.log 2>&1
     deps:
       - config/params.yaml
       - src/common/config_loader.py
@@ -48,7 +48,7 @@ stages:
       - datasets/quality/augmentation_validation.json
 
   analyze_augmentation_distribution:
-    cmd: python -m src.analytics.analyze_augmentation_distribution
+    cmd: python -m src.analytics.analyze_augmentation_distribution >> logs/pipeline.log 2>&1
     deps:
       - config/params.yaml
       - src/common/config_loader.py
@@ -61,7 +61,7 @@ stages:
       - datasets/quality/distribution_plots
 
   generate_missing_period:
-    cmd: python -m src.analytics.generate_missing_period
+    cmd: python -m src.analytics.generate_missing_period >> logs/pipeline.log 2>&1
     deps:
       - config/params.yaml
       - src/common/config_loader.py
@@ -78,7 +78,7 @@ stages:
   # ==================================================
 
   run_simulation:
-    cmd: python simulator/run_simulation.py
+    cmd: python simulator/run_simulation.py >> logs/pipeline.log 2>&1
     deps:
       - simulator/run_simulation.py
       - simulator/app/main.py
@@ -99,7 +99,7 @@ stages:
   # ==================================================
 
   manage_temporal_data:
-    cmd: python -m src.ingestion.manage_temporal_data
+    cmd: python -m src.ingestion.manage_temporal_data >> logs/pipeline.log 2>&1
     deps:
       - src/ingestion/manage_temporal_data.py
       - datasets/raw/extracted/sensor_simulation.csv
@@ -112,7 +112,7 @@ stages:
   # ==================================================
 
   create_sensor_metadata:
-    cmd: python -m src.metadata.create_sensor_metadata
+    cmd: python -m src.metadata.create_sensor_metadata >> logs/pipeline.log 2>&1
     deps:
       - src/metadata/create_sensor_metadata.py
       - datasets/raw/extracted/sensor_temporal.csv
@@ -120,7 +120,7 @@ stages:
       - datasets/metadata/sensor_metadata.json
 
   validate_dataset:
-    cmd: python -m src.validation.validate_dataset
+    cmd: python -m src.validation.validate_dataset >> logs/pipeline.log 2>&1
     deps:
       - src/validation/validate_dataset.py
       - datasets/raw/extracted/sensor_temporal.csv
@@ -129,7 +129,7 @@ stages:
       - datasets/reports/validation/validation_report.json
 
   track_lineage:
-    cmd: python -m src.lineage.track_lineage
+    cmd: python -m src.lineage.track_lineage >> logs/pipeline.log 2>&1
     deps:
       - src/lineage/track_lineage.py
       - datasets/raw/extracted/sensor.csv
@@ -142,7 +142,7 @@ stages:
       - datasets/metadata/lineage/ingestion_history.json
 
   create_bronze:
-    cmd: python -m src.storage.create_bronze
+    cmd: python -m src.storage.create_bronze >> logs/pipeline.log 2>&1
     deps:
       - src/storage/create_bronze.py
       - datasets/raw/extracted/sensor.csv
@@ -155,9 +155,8 @@ stages:
   # 6. PDF REPORTS PIPELINE
   # ==================================================
 
-  
   load_reports:
-    cmd: python -m src.ingestion.load_reports
+    cmd: python -m src.ingestion.load_reports >> logs/pipeline.log 2>&1
     deps:
       - config/params.yaml
       - src/ingestion/load_reports.py
@@ -166,9 +165,8 @@ stages:
           persist: true
     always_changed: true
 
-
   validate_reports:
-    cmd: python -m src.validation.validate_reports
+    cmd: python -m src.validation.validate_reports >> logs/pipeline.log 2>&1
     deps:
       - src/validation/validate_reports.py
       - datasets/staging/reports
@@ -176,7 +174,7 @@ stages:
       - datasets/reports/validation/reports_validation.json
 
   store_reports:
-    cmd: python -m src.storage.store_reports
+    cmd: python -m src.storage.store_reports >> logs/pipeline.log 2>&1
     deps:
       - src/storage/store_reports.py
       - datasets/staging/reports
@@ -187,7 +185,7 @@ stages:
       - datasets/reports/duplicates
 
   create_report_metadata:
-    cmd: python -m src.metadata.create_report_metadata
+    cmd: python -m src.metadata.create_report_metadata >> logs/pipeline.log 2>&1
     deps:
       - src/metadata/create_report_metadata.py
       - datasets/reports/valid
@@ -196,7 +194,7 @@ stages:
       - datasets/reports/metadata/individual
 
   track_report_lineage:
-    cmd: python -m src.lineage.track_report_lineage
+    cmd: python -m src.lineage.track_report_lineage >> logs/pipeline.log 2>&1
     deps:
       - src/lineage/track_report_lineage.py
       - datasets/reports/valid
@@ -211,7 +209,7 @@ stages:
   # ==================================================
 
   analyze_sensor_statistics:
-    cmd: python -m src.simulator.analyze_sensor_statistics
+    cmd: python -m src.simulator.analyze_sensor_statistics >> logs/pipeline.log 2>&1
     deps:
       - src/simulator/analyze_sensor_statistics.py
       - datasets/raw/extracted/sensor_temporal.csv
@@ -219,7 +217,7 @@ stages:
       - datasets/metadata/sensor_statistics.json
 
   build_sensor_quality:
-    cmd: python -m src.quality.build_sensor_quality
+    cmd: python -m src.quality.build_sensor_quality >> logs/pipeline.log 2>&1
     deps:
       - config/params.yaml
       - src/common/config_loader.py
@@ -230,7 +228,7 @@ stages:
       - datasets/quality/quality_report.json
 
   build_dataset_statistics:
-    cmd: python -m src.analytics.build_dataset_statistics
+    cmd: python -m src.analytics.build_dataset_statistics >> logs/pipeline.log 2>&1
     deps:
       - config/params.yaml
       - src/common/config_loader.py

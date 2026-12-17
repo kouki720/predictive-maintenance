@@ -1,7 +1,7 @@
 schema: '2.0'
 stages:
   download_data:
-    cmd: python -m src.ingestion.download_data
+    cmd: python -m src.ingestion.download_data >> logs/pipeline.log 2>&1
     deps:
     - path: src/ingestion/download_data.py
       hash: md5
@@ -13,7 +13,7 @@ stages:
       md5: ac2dc386843ab400a1048c9c1623daa4
       size: 124058460
   select_sensors:
-    cmd: python -m src.ingestion.select_sensors
+    cmd: python -m src.ingestion.select_sensors >> logs/pipeline.log 2>&1
     deps:
     - path: datasets/raw/extracted/sensor.csv
       hash: md5
@@ -21,20 +21,20 @@ stages:
       size: 124058460
     - path: src/ingestion/select_sensors.py
       hash: md5
-      md5: d815b195706a9fbbd5635e6d619a5c27
-      size: 4454
+      md5: 368adc01241962231052d51a4ce9e3ee
+      size: 4477
     outs:
     - path: datasets/raw/extracted/sensor_selected.csv
       hash: md5
       md5: c4ce10be9a3a8308086260c8bd578581
       size: 52736509
   manage_temporal_data:
-    cmd: python -m src.ingestion.manage_temporal_data
+    cmd: python -m src.ingestion.manage_temporal_data >> logs/pipeline.log 2>&1
     deps:
     - path: datasets/raw/extracted/sensor_simulation.csv
       hash: md5
-      md5: 5d7ff6d17af0694d2649735702229697
-      size: 107740635
+      md5: 5563dea38e6cc4fe043d465532c9bb37
+      size: 114050515
     - path: src/ingestion/manage_temporal_data.py
       hash: md5
       md5: cd261700ce0399f6f9cf3bc929f11a31
@@ -42,15 +42,15 @@ stages:
     outs:
     - path: datasets/raw/extracted/sensor_temporal.csv
       hash: md5
-      md5: 5d7ff6d17af0694d2649735702229697
-      size: 107740635
+      md5: 5563dea38e6cc4fe043d465532c9bb37
+      size: 114050515
   create_sensor_metadata:
-    cmd: python -m src.metadata.create_sensor_metadata
+    cmd: python -m src.metadata.create_sensor_metadata >> logs/pipeline.log 2>&1
     deps:
     - path: datasets/raw/extracted/sensor_temporal.csv
       hash: md5
-      md5: 5d7ff6d17af0694d2649735702229697
-      size: 107740635
+      md5: 02933e6237712913a6ce26610ecdf3a0
+      size: 114041970
     - path: src/metadata/create_sensor_metadata.py
       hash: md5
       md5: 361980072a58f9b72e24197dde400f09
@@ -61,7 +61,7 @@ stages:
       md5: 72056d3e6780e574ff203dc741a8c8a4
       size: 10764
   validate_dataset:
-    cmd: python -m src.validation.validate_dataset
+    cmd: python -m src.validation.validate_dataset >> logs/pipeline.log 2>&1
     deps:
     - path: datasets/metadata/sensor_metadata.json
       hash: md5
@@ -69,8 +69,8 @@ stages:
       size: 10764
     - path: datasets/raw/extracted/sensor_temporal.csv
       hash: md5
-      md5: 5d7ff6d17af0694d2649735702229697
-      size: 107740635
+      md5: 02933e6237712913a6ce26610ecdf3a0
+      size: 114041970
     - path: src/validation/validate_dataset.py
       hash: md5
       md5: eec2c045a72a01bb37fb8d094f664ed9
@@ -78,10 +78,10 @@ stages:
     outs:
     - path: datasets/reports/validation/validation_report.json
       hash: md5
-      md5: fa884aa131a6a9d229da8ab211f2b8bb
-      size: 7930
+      md5: ce8e2ca20a13041da5ca5c620e490c48
+      size: 7954
   track_lineage:
-    cmd: python -m src.lineage.track_lineage
+    cmd: python -m src.lineage.track_lineage >> logs/pipeline.log 2>&1
     deps:
     - path: datasets/metadata/sensor_metadata.json
       hash: md5
@@ -97,12 +97,12 @@ stages:
       size: 52736509
     - path: datasets/raw/extracted/sensor_simulation.csv
       hash: md5
-      md5: 5d7ff6d17af0694d2649735702229697
-      size: 107740635
+      md5: 02933e6237712913a6ce26610ecdf3a0
+      size: 114041970
     - path: datasets/raw/extracted/sensor_temporal.csv
       hash: md5
-      md5: 5d7ff6d17af0694d2649735702229697
-      size: 107740635
+      md5: 02933e6237712913a6ce26610ecdf3a0
+      size: 114041970
     - path: src/lineage/track_lineage.py
       hash: md5
       md5: 64d1893bc44bae540803b137e837e4f3
@@ -110,14 +110,14 @@ stages:
     outs:
     - path: datasets/metadata/lineage/ingestion_history.json
       hash: md5
-      md5: f447de3a0fb90495bac7ba6fc52e4a05
+      md5: 03cb7fcd50daca688ab9dce548ef168e
       size: 2981
     - path: datasets/metadata/lineage/ingestion_manifest.json
       hash: md5
-      md5: 6878ecaa7cf6728ad361599682d30ec6
+      md5: 8db1a50268de5ae9509c13439404c02c
       size: 2735
   create_bronze:
-    cmd: python -m src.storage.create_bronze
+    cmd: python -m src.storage.create_bronze >> logs/pipeline.log 2>&1
     deps:
     - path: datasets/raw/extracted/sensor.csv
       hash: md5
@@ -130,16 +130,16 @@ stages:
     outs:
     - path: datasets/bronze/pump_sensor_data
       hash: md5
-      md5: 912ef7f6ab25d4f8c448997da80aadf7.dir
+      md5: bbf5af29be212cd9b75d300ae1bae84a.dir
       size: 124059736
       nfiles: 2
   load_reports:
-    cmd: python -m src.ingestion.load_reports
+    cmd: python -m src.ingestion.load_reports >> logs/pipeline.log 2>&1
     deps:
     - path: config/params.yaml
       hash: md5
-      md5: e73d6d3fe40ff8f39f0b8f7d8cb5f0da
-      size: 2330
+      md5: 65ea16c6021b6b9d5acdfd0d9708a144
+      size: 2848
     - path: src/ingestion/load_reports.py
       hash: md5
       md5: e2be399efde487a096c41abb336c6a20
@@ -151,7 +151,7 @@ stages:
       size: 146028
       nfiles: 31
   validate_reports:
-    cmd: python -m src.validation.validate_reports
+    cmd: python -m src.validation.validate_reports >> logs/pipeline.log 2>&1
     deps:
     - path: datasets/staging/reports
       hash: md5
@@ -168,7 +168,7 @@ stages:
       md5: f74fec4f17a0e1f9a23c7469467ed4bf
       size: 17128
   store_reports:
-    cmd: python -m src.storage.store_reports
+    cmd: python -m src.storage.store_reports >> logs/pipeline.log 2>&1
     deps:
     - path: datasets/reports/validation/reports_validation.json
       hash: md5
@@ -200,7 +200,7 @@ stages:
       size: 146028
       nfiles: 31
   create_report_metadata:
-    cmd: python -m src.metadata.create_report_metadata
+    cmd: python -m src.metadata.create_report_metadata >> logs/pipeline.log 2>&1
     deps:
     - path: datasets/reports/valid
       hash: md5
@@ -214,19 +214,19 @@ stages:
     outs:
     - path: datasets/reports/metadata/individual
       hash: md5
-      md5: 0ef7a7c08fa04c4f077aa1639ef8a0ce.dir
+      md5: d02fece4c872ea8a8316a8d84261e505.dir
       size: 32740
       nfiles: 31
     - path: datasets/reports/metadata/reports_metadata.json
       hash: md5
-      md5: d3639d4f4ab8ec5dd2f04ab4f1ae7778
+      md5: 077eda61148e0c5a336ece4086957b63
       size: 40958
   track_report_lineage:
-    cmd: python -m src.lineage.track_report_lineage
+    cmd: python -m src.lineage.track_report_lineage >> logs/pipeline.log 2>&1
     deps:
     - path: datasets/reports/metadata/reports_metadata.json
       hash: md5
-      md5: d3639d4f4ab8ec5dd2f04ab4f1ae7778
+      md5: 077eda61148e0c5a336ece4086957b63
       size: 40958
     - path: datasets/reports/valid
       hash: md5
@@ -244,15 +244,16 @@ stages:
     outs:
     - path: datasets/reports/lineage/reports_lineage.json
       hash: md5
-      md5: bec33ba20d8caaa5b2abee13e8ef2e2f
+      md5: 53974ad37538125828120e35203eaedc
       size: 60972
   analyze_sensor_statistics:
-    cmd: python -m src.simulator.analyze_sensor_statistics
+    cmd: python -m src.simulator.analyze_sensor_statistics >> logs/pipeline.log 
+      2>&1
     deps:
     - path: datasets/raw/extracted/sensor_temporal.csv
       hash: md5
-      md5: 5d7ff6d17af0694d2649735702229697
-      size: 107740635
+      md5: 02933e6237712913a6ce26610ecdf3a0
+      size: 114041970
     - path: src/simulator/analyze_sensor_statistics.py
       hash: md5
       md5: 199480643d817bdf170bee8e417c604e
@@ -260,10 +261,10 @@ stages:
     outs:
     - path: datasets/metadata/sensor_statistics.json
       hash: md5
-      md5: 65e151061bf07443c2b1bc6da1b219a7
-      size: 49756
+      md5: 42528cab44e9a9f7392e272eacc26833
+      size: 49771
   run_simulation:
-    cmd: python simulator/run_simulation.py
+    cmd: python simulator/run_simulation.py >> logs/pipeline.log 2>&1
     deps:
     - path: datasets/raw/extracted/sensor_pre_simulation.csv
       hash: md5
@@ -300,15 +301,15 @@ stages:
     outs:
     - path: datasets/raw/extracted/sensor_simulation.csv
       hash: md5
-      md5: 5d7ff6d17af0694d2649735702229697
-      size: 107740635
+      md5: 5563dea38e6cc4fe043d465532c9bb37
+      size: 114050515
   build_sensor_quality:
-    cmd: python -m src.quality.build_sensor_quality
+    cmd: python -m src.quality.build_sensor_quality >> logs/pipeline.log 2>&1
     deps:
     - path: config/params.yaml
       hash: md5
-      md5: e73d6d3fe40ff8f39f0b8f7d8cb5f0da
-      size: 2330
+      md5: 65ea16c6021b6b9d5acdfd0d9708a144
+      size: 2848
     - path: datasets/raw/extracted/sensor_selected.csv
       hash: md5
       md5: c4ce10be9a3a8308086260c8bd578581
@@ -331,12 +332,13 @@ stages:
       md5: 5e6335bdd4d38b6f3afd911fbbcef668
       size: 64838081
   build_dataset_statistics:
-    cmd: python -m src.analytics.build_dataset_statistics
+    cmd: python -m src.analytics.build_dataset_statistics >> logs/pipeline.log 
+      2>&1
     deps:
     - path: config/params.yaml
       hash: md5
-      md5: e73d6d3fe40ff8f39f0b8f7d8cb5f0da
-      size: 2330
+      md5: 65ea16c6021b6b9d5acdfd0d9708a144
+      size: 2848
     - path: datasets/quality/sensor_quality.csv
       hash: md5
       md5: 5e6335bdd4d38b6f3afd911fbbcef668
@@ -351,12 +353,12 @@ stages:
       size: 52736509
     - path: datasets/raw/extracted/sensor_simulation.csv
       hash: md5
-      md5: 5d7ff6d17af0694d2649735702229697
-      size: 107740635
+      md5: 5563dea38e6cc4fe043d465532c9bb37
+      size: 114050515
     - path: datasets/raw/extracted/sensor_temporal.csv
       hash: md5
-      md5: 5d7ff6d17af0694d2649735702229697
-      size: 107740635
+      md5: 5563dea38e6cc4fe043d465532c9bb37
+      size: 114050515
     - path: datasets/reports/duplicates
       hash: md5
       md5: d751713988987e9331980363e24189ce.dir
@@ -383,15 +385,15 @@ stages:
     outs:
     - path: datasets/reports/statistics/dataset_statistics.json
       hash: md5
-      md5: 8985952071ac12f3be8c78b74fc1afdb
-      size: 313914
+      md5: 57be90cbf48f3436299560052d9d9bdd
+      size: 313795
   augment_sensor_data:
-    cmd: python -m src.analytics.augment_sensor_data
+    cmd: python -m src.analytics.augment_sensor_data >> logs/pipeline.log 2>&1
     deps:
     - path: config/params.yaml
       hash: md5
-      md5: e73d6d3fe40ff8f39f0b8f7d8cb5f0da
-      size: 2330
+      md5: 65ea16c6021b6b9d5acdfd0d9708a144
+      size: 2848
     - path: datasets/raw/extracted/sensor_selected.csv
       hash: md5
       md5: c4ce10be9a3a8308086260c8bd578581
@@ -410,12 +412,12 @@ stages:
       md5: f0c871f7fc63777339634434938741ec
       size: 86525892
   validate_augmentation:
-    cmd: python -m src.analytics.validate_augmentation
+    cmd: python -m src.analytics.validate_augmentation >> logs/pipeline.log 2>&1
     deps:
     - path: config/params.yaml
       hash: md5
-      md5: e73d6d3fe40ff8f39f0b8f7d8cb5f0da
-      size: 2330
+      md5: 65ea16c6021b6b9d5acdfd0d9708a144
+      size: 2848
     - path: datasets/quality/sensor_augmented.csv
       hash: md5
       md5: f0c871f7fc63777339634434938741ec
@@ -435,18 +437,19 @@ stages:
     outs:
     - path: datasets/quality/augmentation_validation.json
       hash: md5
-      md5: 8458a78deae50ec24123c87c32a9ecdd
+      md5: aa9bbce90a37a30baa275906b1d9ed92
       size: 12405
   analyze_augmentation_distribution:
-    cmd: python -m src.analytics.analyze_augmentation_distribution
+    cmd: python -m src.analytics.analyze_augmentation_distribution >> 
+      logs/pipeline.log 2>&1
     deps:
     - path: config/params.yaml
       hash: md5
-      md5: e73d6d3fe40ff8f39f0b8f7d8cb5f0da
-      size: 2330
+      md5: 65ea16c6021b6b9d5acdfd0d9708a144
+      size: 2848
     - path: datasets/quality/augmentation_validation.json
       hash: md5
-      md5: 8458a78deae50ec24123c87c32a9ecdd
+      md5: aa9bbce90a37a30baa275906b1d9ed92
       size: 12405
     - path: datasets/quality/sensor_augmented.csv
       hash: md5
@@ -475,12 +478,13 @@ stages:
       size: 649762
       nfiles: 20
   generate_missing_period:
-    cmd: python -m src.analytics.generate_missing_period
+    cmd: python -m src.analytics.generate_missing_period >> logs/pipeline.log 
+      2>&1
     deps:
     - path: config/params.yaml
       hash: md5
-      md5: e73d6d3fe40ff8f39f0b8f7d8cb5f0da
-      size: 2330
+      md5: 65ea16c6021b6b9d5acdfd0d9708a144
+      size: 2848
     - path: datasets/quality/augmentation_distribution.csv
       hash: md5
       md5: 6b0045be08bd040f2038573d6e930735
