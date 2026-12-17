@@ -110,9 +110,9 @@ def select_sensors():
     )
 
     # 6. Rename sensor columns
-    selected_df.rename(
-        columns=SENSOR_MAPPING,
-        inplace=True
+    # 6. Rename sensor columns
+    selected_df = selected_df.rename(
+        columns=SENSOR_MAPPING
     )
 
     # 7. Create output directory
