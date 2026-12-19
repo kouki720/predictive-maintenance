@@ -15,6 +15,7 @@ paths:
     staging: datasets/staging/reports
     timegan_sequences: "datasets/processed/timegan"
     sensor_pre_simulation: datasets/raw/extracted/sensor_pre_simulation.csv
+        sensor_binary: datasets/processed/fusion_v2/sensor_pre_simulation_binary.csv
 
   metadata:
     root: datasets/metadata
@@ -23,13 +24,6 @@ paths:
     lineage: datasets/metadata/lineage
     ingestion_manifest: datasets/metadata/lineage/ingestion_manifest.json
     ingestion_history: datasets/metadata/lineage/ingestion_history.json
-  fusion:
-    root: datasets/fusion
-    sensor_sequences: datasets/fusion/sensor_sequences.npz
-    report_text: datasets/fusion/report_text.json
-    manifest: datasets/fusion/fusion_manifest.json
-    report_embeddings: datasets/fusion/report_embeddings.npz
-    report_embeddings_manifest: datasets/fusion/report_embeddings_manifest.json
   reports:
     root: datasets/reports
     validation: datasets/reports/validation

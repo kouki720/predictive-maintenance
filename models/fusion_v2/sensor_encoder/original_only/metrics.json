@@ -1,0 +1,30 @@
+{
+    "experiment": "original_only",
+    "best_epoch": 3,
+    "epochs_completed": 15,
+    "train_samples": 3007,
+    "validation_samples": 644,
+    "class_distribution": {
+        "normal": 2767,
+        "abnormal": 240
+    },
+    "validation_metrics": {
+        "accuracy": 0.9937888198757764,
+        "balanced_accuracy": 0.9259259259259259,
+        "macro_f1": 0.9583844911147011,
+        "abnormal_precision": 1.0,
+        "abnormal_recall": 0.8518518518518519,
+        "confusion_matrix": [
+            [
+                617,
+                0
+            ],
+            [
+                4,
+                23
+            ]
+        ],
+        "loss": 0.0450642193199037
+    },
+    "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\original_only\\best_model.pt"
+}

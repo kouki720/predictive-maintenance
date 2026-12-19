@@ -1,0 +1,62 @@
+{
+    "original_only": {
+        "experiment": "original_only",
+        "best_epoch": 3,
+        "epochs_completed": 15,
+        "train_samples": 3007,
+        "validation_samples": 644,
+        "class_distribution": {
+            "normal": 2767,
+            "abnormal": 240
+        },
+        "validation_metrics": {
+            "accuracy": 0.9937888198757764,
+            "balanced_accuracy": 0.9259259259259259,
+            "macro_f1": 0.9583844911147011,
+            "abnormal_precision": 1.0,
+            "abnormal_recall": 0.8518518518518519,
+            "confusion_matrix": [
+                [
+                    617,
+                    0
+                ],
+                [
+                    4,
+                    23
+                ]
+            ],
+            "loss": 0.0450642193199037
+        },
+        "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\original_only\\best_model.pt"
+    },
+    "original_plus_augmented": {
+        "experiment": "original_plus_augmented",
+        "best_epoch": 8,
+        "epochs_completed": 20,
+        "train_samples": 3487,
+        "validation_samples": 644,
+        "class_distribution": {
+            "normal": 2767,
+            "abnormal": 720
+        },
+        "validation_metrics": {
+            "accuracy": 0.9813664596273292,
+            "balanced_accuracy": 0.9902755267423015,
+            "macro_f1": 0.9041809254575212,
+            "abnormal_precision": 0.6923076923076923,
+            "abnormal_recall": 1.0,
+            "confusion_matrix": [
+                [
+                    605,
+                    12
+                ],
+                [
+                    0,
+                    27
+                ]
+            ],
+            "loss": 0.041821289167996864
+        },
+        "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\original_plus_augmented\\best_model.pt"
+    }
+}
