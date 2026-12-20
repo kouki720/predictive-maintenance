@@ -1,4 +1,3 @@
-
 project:
   name: predictive-maintenance
   version: "1.0.0"
@@ -15,7 +14,7 @@ paths:
     staging: datasets/staging/reports
     timegan_sequences: "datasets/processed/timegan"
     sensor_pre_simulation: datasets/raw/extracted/sensor_pre_simulation.csv
-        sensor_binary: datasets/processed/fusion_v2/sensor_pre_simulation_binary.csv
+    sensor_binary: datasets/processed/fusion_v2/sensor_pre_simulation_binary.csv
 
   metadata:
     root: datasets/metadata
@@ -24,6 +23,7 @@ paths:
     lineage: datasets/metadata/lineage
     ingestion_manifest: datasets/metadata/lineage/ingestion_manifest.json
     ingestion_history: datasets/metadata/lineage/ingestion_history.json
+
   reports:
     root: datasets/reports
     validation: datasets/reports/validation
@@ -41,8 +41,10 @@ paths:
     dataset_statistics: datasets/reports/statistics/dataset_statistics.json
     extracted: datasets/reports/extracted
     reports_extracted: datasets/reports/extracted/reports_extracted.json
+
   training:
     sensor_only: datasets/training/sensor_only
+
   quality:
     root: datasets/quality
     sensor_dataset: datasets/quality/sensor_quality.csv
@@ -58,3 +60,151 @@ simulation:
 
 sources:
   reports_drive_folder_url: "https://drive.google.com/drive/folders/1hKo4r_UoUiydrez3pXBNl838TuXCCfcc"
+
+fusion_v2:
+  datasets:
+    train: datasets/processed/fusion_v2/augmented/train_augmented.pkl
+    validation: datasets/processed/fusion_v2/augmented/validation_scaled.pkl
+    test: datasets/processed/fusion_v2/augmented/test_scaled.pkl
+
+  models:
+    sensor_only: models/fusion_v2/sensor_encoder
+    report_only: models/fusion_v2/report_encoder
+    simple_fusion: models/fusion_v2/simple_fusion
+    hybrid_fusion_cnn: models/fusion_v2/hybrid_fusion_cnn
+    hybrid_fusion_lstm: models/fusion_v2/hybrid_fusion_lstm
+    sensor_only_lstm: models/fusion_v2/sensor_encoder_lstm
+    simple_fusion_cnn: models/fusion_v2/simple_fusion_cnn
+    simple_fusion_lstm: models/fusion_v2/simple_fusion_lstm
+
+  dimensions:
+    sensor_features: 20
+    sensor_sequence_length: 24
+    sensor_embedding: 128
+    report_embedding: 384
+    fusion_embedding: 512
+    n_classes: 2
+
+training:
+  sensor_only:
+    seed: 42
+    epochs: 15
+    batch_size: 64
+    learning_rate: 0.001
+    weight_decay: 0.0001
+    patience: 12
+    scheduler_patience: 5
+    search_grid:
+      learning_rate:
+        - 0.00005
+        - 0.0001
+        - 0.0003
+        - 0.0005
+        - 0.001
+      batch_size:
+        - 32
+        - 64
+      weight_decay:
+        - 0.0001
+
+  report_only:
+    seed: 42
+    epochs: 30
+    patience: 8
+    overlap: 32
+    embedding_batch_size: 16
+    search_grid:
+      learning_rate:
+        - 0.00005
+        - 0.0001
+        - 0.0003
+        - 0.0005
+        - 0.001
+      batch_size:
+        - 32
+        - 64
+      weight_decay:
+        - 0.0001
+
+  simple_fusion_cnn:
+    seed: 42
+    epochs: 3
+    patience: 7
+    scheduler_patience: 3
+    scheduler_factor: 0.5
+    min_learning_rate: 0.000001
+    gradient_clip: 1.0
+    search_grid:
+      learning_rate:
+        - 0.0001
+      batch_size:
+        - 32
+        - 64
+      weight_decay:
+        - 0.0001
+        - 0.001
+
+  simple_fusion_lstm:
+    seed: 42
+    epochs: 3
+    patience: 7
+    scheduler_patience: 3
+    scheduler_factor: 0.5
+    min_learning_rate: 0.000001
+    gradient_clip: 1.0
+    search_grid:
+      learning_rate:
+        - 0.0001
+      batch_size:
+        - 32
+        - 64
+      weight_decay:
+        - 0.0001
+        - 0.001
+
+  hybrid_fusion_cnn:
+    seed: 42
+    epochs: 3
+    patience: 7
+    scheduler_patience: 3
+    scheduler_factor: 0.5
+    min_learning_rate: 0.000001
+    gradient_clip: 1.0
+    search_grid:
+      learning_rate:
+        - 0.0001
+      batch_size:
+        - 32
+        - 64
+      weight_decay:
+        - 0.0001
+        - 0.001
+
+  hybrid_fusion_lstm:
+    seed: 42
+    epochs: 3
+    patience: 7
+    scheduler_patience: 3
+    scheduler_factor: 0.5
+    min_learning_rate: 0.000001
+    gradient_clip: 1.0
+    search_grid:
+      learning_rate:
+        - 0.0001
+      batch_size:
+        - 32
+        - 64
+      weight_decay:
+        - 0.0001
+        - 0.001
+
+mlflow:
+  tracking_uri: sqlite:///C:/Users/iadhg/Downloads/predictive-maintenance/mlflow.db
+  experiment:
+    sensor_only: FusionV2_SensorOnly
+    report_only: FusionV2_ReportOnly
+    simple_fusion_cnn: FusionV2_SimpleFusion_CNN
+    simple_fusion_lstm: FusionV2_SimpleFusion_LSTM
+    sensor_only_lstm: FusionV2_SensorOnly_LSTM
+    hybrid_fusion_cnn: FusionV2_HybridFusion_CNN
+    hybrid_fusion_lstm: FusionV2_HybridFusion_LSTM

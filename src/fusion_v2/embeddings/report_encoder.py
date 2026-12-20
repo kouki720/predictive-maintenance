@@ -1,23 +1,27 @@
 
+from typing import List
+
 import numpy as np
 import torch
 import torch.nn as nn
+
 from sentence_transformers import SentenceTransformer
 
 
 class ReportEncoder(nn.Module):
     """
-    Fusion V2 report encoder.
+    Frozen MiniLM Report Encoder.
 
-    Inputs:
-        texts: list of technical reports
-        report_masks: (B,) report availability mask
+    Processing:
+        1. Tokenize each report.
+        2. Split long reports into overlapping chunks.
+        3. Decode chunks and tokenize them through SentenceTransformer.
+        4. Encode chunks from multiple reports in shared batches.
+        5. Compute a token-weighted average per report.
 
-    Outputs:
-        embedding: (B, 384)
-        logits:    (B, 2)
-
-    Missing reports are represented by zero embeddings.
+    Output:
+        Embeddings: (B, 384)
+        Logits:     (B, n_classes)
     """
 
     MODEL_NAME = (
@@ -35,11 +39,6 @@ class ReportEncoder(nn.Module):
     ):
         super().__init__()
 
-        if overlap < 0:
-            raise ValueError("overlap must be >= 0")
-
-        self.device_name = device
-
         self.model = SentenceTransformer(
             model_name,
             device=device,
@@ -47,38 +46,54 @@ class ReportEncoder(nn.Module):
 
         self.tokenizer = self.model.tokenizer
 
+        # Keep the encoder's real maximum sequence length.
+        self.max_seq_length = self.model.max_seq_length
+
+        # Long reports are intentionally tokenized before chunking.
+        # This prevents the tokenizer from warning about the model's
+        # 128-token limit when processing a complete report.
+        self.tokenizer.model_max_length = 1_000_000
+
         self.embedding_dim = (
             self.model.get_embedding_dimension()
         )
 
-        self.max_seq_length = self.model.max_seq_length
-
-        special_tokens = (
-            self.tokenizer.num_special_tokens_to_add(
-                pair=False
-            )
+        self.special_tokens = (
+            self.tokenizer.num_special_tokens_to_add(pair=False)
         )
 
         self.chunk_size = (
-            self.max_seq_length - special_tokens
+            self.max_seq_length - self.special_tokens
         )
 
         if self.chunk_size <= 0:
-            raise ValueError("Invalid maximum sequence length")
-
-        if overlap >= self.chunk_size:
             raise ValueError(
-                "Overlap must be smaller than chunk size"
+                "Invalid chunk size. Check max_seq_length."
             )
+
+        if overlap < 0 or overlap >= self.chunk_size:
+            raise ValueError(
+                f"overlap must be between 0 and "
+                f"{self.chunk_size - 1}."
+            )
+
+        if batch_size <= 0:
+            raise ValueError("batch_size must be positive.")
 
         self.overlap = overlap
         self.batch_size = batch_size
 
-        # Classification head: NORMAL / ABNORMAL.
         self.classifier = nn.Linear(
             self.embedding_dim,
             n_classes,
         )
+
+        # MiniLM is frozen. Only the fusion classifier is trained
+        # by the SimpleFusion training pipeline.
+        self.model.eval()
+
+        for parameter in self.model.parameters():
+            parameter.requires_grad = False
 
         print("\n========== REPORT ENCODER ==========")
         print(f"Model: {model_name}")
@@ -86,73 +101,179 @@ class ReportEncoder(nn.Module):
         print(f"Maximum sequence length: {self.max_seq_length}")
         print(f"Chunk size: {self.chunk_size}")
         print(f"Overlap: {self.overlap}")
-        print(f"Classes: {n_classes}")
+        print(f"Encoding batch size: {self.batch_size}")
+
+    # ---------------------------------------------------------
+    # DEVICE
+    # ---------------------------------------------------------
+
+    @property
+    def encoder_device(self):
+        return next(self.model.parameters()).device
+
+    # ---------------------------------------------------------
+    # TOKENIZATION AND CHUNKING
+    # ---------------------------------------------------------
 
     def split_into_chunks(self, text):
+        """
+        Split a report into overlapping token-ID chunks.
 
-        if not isinstance(text, str):
-            raise TypeError("Report text must be a string")
+        Special tokens are added later by SentenceTransformer.
+        """
 
-        text = text.strip()
+        if text is None:
+            return []
+
+        text = str(text).strip()
 
         if not text:
-            return [], []
+            return []
 
-        token_ids = self.tokenizer.encode(
+        token_ids = self.tokenizer(
             text,
             add_special_tokens=False,
             truncation=False,
-        )
+        )["input_ids"]
 
         if not token_ids:
-            return [], []
-
-        chunks = []
-        weights = []
+            return []
 
         step = self.chunk_size - self.overlap
 
-        for start in range(0, len(token_ids), step):
+        chunks = []
 
-            chunk_ids = token_ids[
+        for start in range(0, len(token_ids), step):
+            chunk = token_ids[
                 start:start + self.chunk_size
             ]
 
-            if not chunk_ids:
+            if not chunk:
                 break
 
-            chunk_text = self.tokenizer.decode(
-                chunk_ids,
-                skip_special_tokens=True,
-                clean_up_tokenization_spaces=True,
-            )
-
-            if chunk_text.strip():
-                chunks.append(chunk_text)
-                weights.append(len(chunk_ids))
+            chunks.append(chunk)
 
             if start + self.chunk_size >= len(token_ids):
                 break
 
-        return chunks, weights
+        return chunks
+
+    # ---------------------------------------------------------
+    # ENCODE A BATCH OF CHUNKS
+    # ---------------------------------------------------------
+
+    def encode_chunks(self, chunks):
+        """
+        Encode chunks in shared batches using the official
+        SentenceTransformer tokenization and forward pipeline.
+
+        This avoids the unsupported tokenizer.prepare_for_model().
+        """
+
+        if not chunks:
+            return np.empty(
+                (0, self.embedding_dim),
+                dtype=np.float32,
+            )
+
+        # Each chunk contains at most chunk_size token IDs.
+        # Decode and re-tokenize through SentenceTransformer,
+        # which adds special tokens and creates attention masks.
+        chunk_texts = [
+            self.tokenizer.decode(
+                chunk,
+                skip_special_tokens=True,
+                clean_up_tokenization_spaces=False,
+            )
+            for chunk in chunks
+        ]
+
+        encoded_chunks = []
+
+        self.model.eval()
+
+        with torch.inference_mode():
+
+            for start in range(
+                0,
+                len(chunk_texts),
+                self.batch_size,
+            ):
+
+                batch_texts = chunk_texts[
+                    start:start + self.batch_size
+                ]
+
+                # Official SentenceTransformer tokenization.
+                features = self.model.tokenize(batch_texts)
+
+                features = {
+                    key: value.to(self.encoder_device)
+                    for key, value in features.items()
+                    if isinstance(value, torch.Tensor)
+                }
+
+                output = self.model(features)
+
+                embeddings = output["sentence_embedding"]
+
+                encoded_chunks.append(
+                    embeddings.detach().cpu()
+                )
+
+        return (
+            torch.cat(encoded_chunks, dim=0)
+            .numpy()
+            .astype(np.float32)
+        )
+
+    # ---------------------------------------------------------
+    # MASK HANDLING
+    # ---------------------------------------------------------
+
+    @staticmethod
+    def _normalize_masks(report_masks, batch_size):
+        if report_masks is None:
+            return [1] * batch_size
+
+        if isinstance(report_masks, torch.Tensor):
+            masks = (
+                report_masks.detach()
+                .cpu()
+                .reshape(-1)
+                .tolist()
+            )
+
+        elif isinstance(report_masks, np.ndarray):
+            masks = report_masks.reshape(-1).tolist()
+
+        else:
+            masks = list(report_masks)
+
+        if len(masks) != batch_size:
+            raise ValueError(
+                "report_masks length does not match "
+                "report_texts length."
+            )
+
+        return [int(bool(mask)) for mask in masks]
+
+    # ---------------------------------------------------------
+    # ENCODE ONE REPORT
+    # ---------------------------------------------------------
 
     def encode_one(self, text, report_mask=1):
+        """
+        Encode one report and return a NumPy embedding.
+        """
 
-        if not report_mask:
+        if not bool(report_mask):
             return np.zeros(
                 self.embedding_dim,
                 dtype=np.float32,
             )
 
-        if text is None or not str(text).strip():
-            return np.zeros(
-                self.embedding_dim,
-                dtype=np.float32,
-            )
-
-        chunks, weights = self.split_into_chunks(
-            str(text)
-        )
+        chunks = self.split_into_chunks(text)
 
         if not chunks:
             return np.zeros(
@@ -160,83 +281,146 @@ class ReportEncoder(nn.Module):
                 dtype=np.float32,
             )
 
-        chunk_embeddings = self.model.encode(
-            chunks,
-            batch_size=self.batch_size,
-            convert_to_numpy=True,
-            normalize_embeddings=False,
-            show_progress_bar=False,
-        )
+        chunk_embeddings = self.encode_chunks(chunks)
 
         weights = np.asarray(
-            weights,
+            [len(chunk) for chunk in chunks],
             dtype=np.float32,
         )
 
-        embedding = np.average(
-            chunk_embeddings,
+        weights /= weights.sum()
+
+        embedding = np.sum(
+            chunk_embeddings * weights[:, None],
             axis=0,
-            weights=weights,
         )
 
         return embedding.astype(np.float32)
 
+    # ---------------------------------------------------------
+    # ENCODE MULTIPLE REPORTS
+    # ---------------------------------------------------------
+
     def encode_batch(self, texts, report_masks=None):
+        """
+        Encode all reports together.
 
-        if report_masks is None:
-            report_masks = [1] * len(texts)
+        Chunks belonging to different reports are collected
+        before the Transformer processes them.
+        """
 
-        if len(texts) != len(report_masks):
-            raise ValueError(
-                "texts and report_masks must have "
-                "the same length"
-            )
+        texts = list(texts)
+        number_of_reports = len(texts)
 
-        embeddings = []
-
-        for text, mask in zip(texts, report_masks):
-
-            embedding = self.encode_one(
-                text=text,
-                report_mask=mask,
-            )
-
-            embeddings.append(embedding)
-
-        if not embeddings:
+        if number_of_reports == 0:
             return np.empty(
                 (0, self.embedding_dim),
                 dtype=np.float32,
             )
 
-        return np.stack(
-            embeddings,
-            axis=0,
-        ).astype(np.float32)
+        masks = self._normalize_masks(
+            report_masks,
+            number_of_reports,
+        )
+
+        report_chunks = []
+        all_chunks = []
+
+        for text, mask in zip(texts, masks):
+
+            if not mask:
+                report_chunks.append([])
+                continue
+
+            chunks = self.split_into_chunks(text)
+
+            if not chunks:
+                report_chunks.append([])
+                continue
+
+            report_chunks.append(chunks)
+            all_chunks.extend(chunks)
+
+        results = np.zeros(
+            (number_of_reports, self.embedding_dim),
+            dtype=np.float32,
+        )
+
+        if not all_chunks:
+            return results
+
+        # Encode all report chunks in shared batches.
+        all_embeddings = self.encode_chunks(all_chunks)
+
+        cursor = 0
+
+        for index, chunks in enumerate(report_chunks):
+
+            if not chunks:
+                continue
+
+            number_of_chunks = len(chunks)
+
+            report_embeddings = all_embeddings[
+                cursor:cursor + number_of_chunks
+            ]
+
+            weights = np.asarray(
+                [len(chunk) for chunk in chunks],
+                dtype=np.float32,
+            )
+
+            weights /= weights.sum()
+
+            results[index] = np.sum(
+                report_embeddings * weights[:, None],
+                axis=0,
+            )
+
+            cursor += number_of_chunks
+
+        return results
+
+    # ---------------------------------------------------------
+    # FORWARD
+    # ---------------------------------------------------------
 
     def forward(self, texts, report_masks=None):
+        """
+        Returns:
+            embeddings: (B, embedding_dim)
+            logits:     (B, n_classes)
+        """
 
-        embeddings = self.encode_batch(
+        embeddings = self.get_embedding(
             texts,
             report_masks,
         )
 
-        embedding = torch.from_numpy(
-            embeddings
-        ).to(
-            device=self.classifier.weight.device,
-            dtype=torch.float32,
-        )
+        logits = self.classifier(embeddings)
 
-        logits = self.classifier(embedding)
+        return embeddings, logits
 
-        return embedding, logits
+    # ---------------------------------------------------------
+    # GET EMBEDDING
+    # ---------------------------------------------------------
 
     def get_embedding(self, texts, report_masks=None):
+        """
+        Return report embeddings only.
 
-        embedding, _ = self.forward(
+        Avoid computing the ReportEncoder classifier when
+        SimpleFusion only needs the embeddings.
+        """
+
+        embeddings_np = self.encode_batch(
             texts,
             report_masks,
         )
 
-        return embedding
+        return torch.from_numpy(
+            embeddings_np
+        ).to(
+            device=self.classifier.weight.device,
+            dtype=self.classifier.weight.dtype,
+        )

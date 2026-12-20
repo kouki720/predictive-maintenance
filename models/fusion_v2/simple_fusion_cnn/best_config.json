@@ -1,0 +1,21 @@
+{
+    "architecture": "cnn",
+    "best_trial_number": 2,
+    "best_mlflow_run_id": "77bcc83fb9cd4db0bf7206f84366ca07",
+    "sensor_encoder_run_id": "d2ead7cc309c43e58a365aec6458e5d3",
+    "best_epoch": 1,
+    "selection_criterion": [
+        "validation_f1_class_1",
+        "validation_balanced_accuracy"
+    ],
+    "best_validation_f1_class_1": 0.92,
+    "best_validation_balanced_accuracy": 0.9259259259259259,
+    "hyperparameters": {
+        "learning_rate": 0.0001,
+        "batch_size": 32,
+        "weight_decay": 0.001,
+        "optimizer": "AdamW",
+        "loss": "CrossEntropyLoss",
+        "seed": 42
+    }
+}

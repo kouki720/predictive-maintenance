@@ -1,6 +1,7 @@
 {
     "original_only": {
         "experiment": "original_only",
+        "run_id": "798a05ddbd394a6cb563dcbb0c946ca9",
         "best_epoch": 3,
         "epochs_completed": 15,
         "train_samples": 3007,
@@ -9,6 +10,10 @@
             "normal": 2767,
             "abnormal": 240
         },
+        "class_weights": [
+            0.5433682799339294,
+            6.264583110809326
+        ],
         "validation_metrics": {
             "accuracy": 0.9937888198757764,
             "balanced_accuracy": 0.9259259259259259,
@@ -31,6 +36,7 @@
     },
     "original_plus_augmented": {
         "experiment": "original_plus_augmented",
+        "run_id": "be3c8f74f88c41b8ae83c98df9524a43",
         "best_epoch": 8,
         "epochs_completed": 20,
         "train_samples": 3487,
@@ -39,6 +45,10 @@
             "normal": 2767,
             "abnormal": 720
         },
+        "class_weights": [
+            0.6301047801971436,
+            2.421527862548828
+        ],
         "validation_metrics": {
             "accuracy": 0.9813664596273292,
             "balanced_accuracy": 0.9902755267423015,
@@ -58,5 +68,28 @@
             "loss": 0.041821289167996864
         },
         "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\original_plus_augmented\\best_model.pt"
+    },
+    "final_test": {
+        "selected_experiment": "original_plus_augmented",
+        "best_epoch": 8,
+        "test_samples": 646,
+        "test_metrics": {
+            "accuracy": 0.9969040247678018,
+            "balanced_accuracy": 0.9658742736397253,
+            "macro_f1": 0.9658742736397253,
+            "abnormal_precision": 0.9333333333333333,
+            "abnormal_recall": 0.9333333333333333,
+            "confusion_matrix": [
+                [
+                    630,
+                    1
+                ],
+                [
+                    1,
+                    14
+                ]
+            ],
+            "loss": 0.022129979892489687
+        }
     }
 }

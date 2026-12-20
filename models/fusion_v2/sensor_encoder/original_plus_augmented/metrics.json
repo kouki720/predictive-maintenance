@@ -1,5 +1,6 @@
 {
     "experiment": "original_plus_augmented",
+    "run_id": "be3c8f74f88c41b8ae83c98df9524a43",
     "best_epoch": 8,
     "epochs_completed": 20,
     "train_samples": 3487,
@@ -8,6 +9,10 @@
         "normal": 2767,
         "abnormal": 720
     },
+    "class_weights": [
+        0.6301047801971436,
+        2.421527862548828
+    ],
     "validation_metrics": {
         "accuracy": 0.9813664596273292,
         "balanced_accuracy": 0.9902755267423015,

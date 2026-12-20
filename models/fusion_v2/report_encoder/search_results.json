@@ -1,0 +1,444 @@
+{
+    "architecture": "ReportEncoder",
+    "parent_run_id": "198af756e2e041a5aeea75eee4c836c0",
+    "total_configurations": 10,
+    "selection_criterion": [
+        "f1_class_1",
+        "balanced_accuracy",
+        "pr_auc"
+    ],
+    "best_trial_number": 4,
+    "best_epoch": 2,
+    "best_hyperparameters": {
+        "learning_rate": 0.0001,
+        "batch_size": 64,
+        "weight_decay": 0.0001
+    },
+    "best_validation_metrics": {
+        "accuracy": 0.7748447204968945,
+        "balanced_accuracy": 0.8470796566420553,
+        "precision_class_1": 0.1488095238095238,
+        "recall_class_1": 0.9259259259259259,
+        "f1_class_1": 0.2564102564102564,
+        "tn": 474,
+        "fp": 143,
+        "fn": 2,
+        "tp": 25,
+        "confusion_matrix": [
+            [
+                474,
+                143
+            ],
+            [
+                2,
+                25
+            ]
+        ],
+        "roc_auc": 0.8639474158112732,
+        "pr_auc": 0.20675490226772278,
+        "loss": 0.6847959034931586
+    },
+    "best_trial_mlflow_run_id": "51c48e3c317f4ec1ac9d8fe4778f9c61",
+    "trials": [
+        {
+            "trial_number": 1,
+            "config": {
+                "learning_rate": 5e-05,
+                "batch_size": 32,
+                "weight_decay": 0.0001
+            },
+            "score": [
+                0.2564102564102564,
+                0.8470796566420553,
+                0.14370375588324308
+            ],
+            "best_epoch": 3,
+            "metrics": {
+                "accuracy": 0.7748447204968945,
+                "balanced_accuracy": 0.8470796566420553,
+                "precision_class_1": 0.1488095238095238,
+                "recall_class_1": 0.9259259259259259,
+                "f1_class_1": 0.2564102564102564,
+                "tn": 474,
+                "fp": 143,
+                "fn": 2,
+                "tp": 25,
+                "confusion_matrix": [
+                    [
+                        474,
+                        143
+                    ],
+                    [
+                        2,
+                        25
+                    ]
+                ],
+                "roc_auc": 0.8553634671949097,
+                "pr_auc": 0.14370375588324308,
+                "loss": 0.6728361763569138
+            },
+            "mlflow_run_id": "787a8cd2db004bceb75b285ed5d9ee50",
+            "trial_dir": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\report_encoder\\trials\\trial_01"
+        },
+        {
+            "trial_number": 2,
+            "config": {
+                "learning_rate": 5e-05,
+                "batch_size": 64,
+                "weight_decay": 0.0001
+            },
+            "score": [
+                0.2564102564102564,
+                0.8470796566420553,
+                0.1495513020022824
+            ],
+            "best_epoch": 8,
+            "metrics": {
+                "accuracy": 0.7748447204968945,
+                "balanced_accuracy": 0.8470796566420553,
+                "precision_class_1": 0.1488095238095238,
+                "recall_class_1": 0.9259259259259259,
+                "f1_class_1": 0.2564102564102564,
+                "tn": 474,
+                "fp": 143,
+                "fn": 2,
+                "tp": 25,
+                "confusion_matrix": [
+                    [
+                        474,
+                        143
+                    ],
+                    [
+                        2,
+                        25
+                    ]
+                ],
+                "roc_auc": 0.8755327450627288,
+                "pr_auc": 0.1495513020022824,
+                "loss": 0.6687587525533594
+            },
+            "mlflow_run_id": "58c91a2ccaa04f74810ebfd665621043",
+            "trial_dir": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\report_encoder\\trials\\trial_02"
+        },
+        {
+            "trial_number": 3,
+            "config": {
+                "learning_rate": 0.0001,
+                "batch_size": 32,
+                "weight_decay": 0.0001
+            },
+            "score": [
+                0.0,
+                0.5,
+                0.1495513020022824
+            ],
+            "best_epoch": 3,
+            "metrics": {
+                "accuracy": 0.9580745341614907,
+                "balanced_accuracy": 0.5,
+                "precision_class_1": 0.0,
+                "recall_class_1": 0.0,
+                "f1_class_1": 0.0,
+                "tn": 617,
+                "fp": 0,
+                "fn": 27,
+                "tp": 0,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        27,
+                        0
+                    ]
+                ],
+                "roc_auc": 0.8755327450627288,
+                "pr_auc": 0.1495513020022824,
+                "loss": 0.6472074711544914
+            },
+            "mlflow_run_id": "a9ba460644434dd1904aad82e0306dc3",
+            "trial_dir": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\report_encoder\\trials\\trial_03"
+        },
+        {
+            "trial_number": 4,
+            "config": {
+                "learning_rate": 0.0001,
+                "batch_size": 64,
+                "weight_decay": 0.0001
+            },
+            "score": [
+                0.2564102564102564,
+                0.8470796566420553,
+                0.20675490226772278
+            ],
+            "best_epoch": 2,
+            "metrics": {
+                "accuracy": 0.7748447204968945,
+                "balanced_accuracy": 0.8470796566420553,
+                "precision_class_1": 0.1488095238095238,
+                "recall_class_1": 0.9259259259259259,
+                "f1_class_1": 0.2564102564102564,
+                "tn": 474,
+                "fp": 143,
+                "fn": 2,
+                "tp": 25,
+                "confusion_matrix": [
+                    [
+                        474,
+                        143
+                    ],
+                    [
+                        2,
+                        25
+                    ]
+                ],
+                "roc_auc": 0.8639474158112732,
+                "pr_auc": 0.20675490226772278,
+                "loss": 0.6847959034931586
+            },
+            "mlflow_run_id": "51c48e3c317f4ec1ac9d8fe4778f9c61",
+            "trial_dir": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\report_encoder\\trials\\trial_04"
+        },
+        {
+            "trial_number": 5,
+            "config": {
+                "learning_rate": 0.0003,
+                "batch_size": 32,
+                "weight_decay": 0.0001
+            },
+            "score": [
+                0.0,
+                0.5,
+                0.1495513020022824
+            ],
+            "best_epoch": 1,
+            "metrics": {
+                "accuracy": 0.9580745341614907,
+                "balanced_accuracy": 0.5,
+                "precision_class_1": 0.0,
+                "recall_class_1": 0.0,
+                "f1_class_1": 0.0,
+                "tn": 617,
+                "fp": 0,
+                "fn": 27,
+                "tp": 0,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        27,
+                        0
+                    ]
+                ],
+                "roc_auc": 0.8755327450627288,
+                "pr_auc": 0.1495513020022824,
+                "loss": 0.6177680192526823
+            },
+            "mlflow_run_id": "1056a0186d5b44709b151b5a15b0e88c",
+            "trial_dir": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\report_encoder\\trials\\trial_05"
+        },
+        {
+            "trial_number": 6,
+            "config": {
+                "learning_rate": 0.0003,
+                "batch_size": 64,
+                "weight_decay": 0.0001
+            },
+            "score": [
+                0.0,
+                0.5,
+                0.1495513020022824
+            ],
+            "best_epoch": 2,
+            "metrics": {
+                "accuracy": 0.9580745341614907,
+                "balanced_accuracy": 0.5,
+                "precision_class_1": 0.0,
+                "recall_class_1": 0.0,
+                "f1_class_1": 0.0,
+                "tn": 617,
+                "fp": 0,
+                "fn": 27,
+                "tp": 0,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        27,
+                        0
+                    ]
+                ],
+                "roc_auc": 0.8755327450627288,
+                "pr_auc": 0.1495513020022824,
+                "loss": 0.6401084554121361
+            },
+            "mlflow_run_id": "f7de24152a944157bad4222f5288f387",
+            "trial_dir": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\report_encoder\\trials\\trial_06"
+        },
+        {
+            "trial_number": 7,
+            "config": {
+                "learning_rate": 0.0005,
+                "batch_size": 32,
+                "weight_decay": 0.0001
+            },
+            "score": [
+                0.0,
+                0.5,
+                0.1495513020022824
+            ],
+            "best_epoch": 1,
+            "metrics": {
+                "accuracy": 0.9580745341614907,
+                "balanced_accuracy": 0.5,
+                "precision_class_1": 0.0,
+                "recall_class_1": 0.0,
+                "f1_class_1": 0.0,
+                "tn": 617,
+                "fp": 0,
+                "fn": 27,
+                "tp": 0,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        27,
+                        0
+                    ]
+                ],
+                "roc_auc": 0.8755327450627288,
+                "pr_auc": 0.1495513020022824,
+                "loss": 0.586752458388761
+            },
+            "mlflow_run_id": "0b9a2784b5fe4ef9b9012d8ebb919d2b",
+            "trial_dir": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\report_encoder\\trials\\trial_07"
+        },
+        {
+            "trial_number": 8,
+            "config": {
+                "learning_rate": 0.0005,
+                "batch_size": 64,
+                "weight_decay": 0.0001
+            },
+            "score": [
+                0.0,
+                0.5,
+                0.1495513020022824
+            ],
+            "best_epoch": 1,
+            "metrics": {
+                "accuracy": 0.9580745341614907,
+                "balanced_accuracy": 0.5,
+                "precision_class_1": 0.0,
+                "recall_class_1": 0.0,
+                "f1_class_1": 0.0,
+                "tn": 617,
+                "fp": 0,
+                "fn": 27,
+                "tp": 0,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        27,
+                        0
+                    ]
+                ],
+                "roc_auc": 0.8755327450627288,
+                "pr_auc": 0.1495513020022824,
+                "loss": 0.6203989253281066
+            },
+            "mlflow_run_id": "e99b981c3cd04929842dc662e33f1f83",
+            "trial_dir": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\report_encoder\\trials\\trial_08"
+        },
+        {
+            "trial_number": 9,
+            "config": {
+                "learning_rate": 0.001,
+                "batch_size": 32,
+                "weight_decay": 0.0001
+            },
+            "score": [
+                0.0,
+                0.5,
+                0.1495513020022824
+            ],
+            "best_epoch": 1,
+            "metrics": {
+                "accuracy": 0.9580745341614907,
+                "balanced_accuracy": 0.5,
+                "precision_class_1": 0.0,
+                "recall_class_1": 0.0,
+                "f1_class_1": 0.0,
+                "tn": 617,
+                "fp": 0,
+                "fn": 27,
+                "tp": 0,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        27,
+                        0
+                    ]
+                ],
+                "roc_auc": 0.8755327450627288,
+                "pr_auc": 0.1495513020022824,
+                "loss": 0.5440818948775344
+            },
+            "mlflow_run_id": "e133dd2faca54ff2b80c551ba15cea36",
+            "trial_dir": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\report_encoder\\trials\\trial_09"
+        },
+        {
+            "trial_number": 10,
+            "config": {
+                "learning_rate": 0.001,
+                "batch_size": 64,
+                "weight_decay": 0.0001
+            },
+            "score": [
+                0.0,
+                0.5,
+                0.1495513020022824
+            ],
+            "best_epoch": 1,
+            "metrics": {
+                "accuracy": 0.9580745341614907,
+                "balanced_accuracy": 0.5,
+                "precision_class_1": 0.0,
+                "recall_class_1": 0.0,
+                "f1_class_1": 0.0,
+                "tn": 617,
+                "fp": 0,
+                "fn": 27,
+                "tp": 0,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        27,
+                        0
+                    ]
+                ],
+                "roc_auc": 0.8755327450627288,
+                "pr_auc": 0.1495513020022824,
+                "loss": 0.5698719331936807
+            },
+            "mlflow_run_id": "d316082b3cde4abcb120f04f3c07e939",
+            "trial_dir": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\report_encoder\\trials\\trial_10"
+        }
+    ]
+}

@@ -1,0 +1,470 @@
+{
+    "variant": "augmented_original_plus_augmented",
+    "number_of_trials": 10,
+    "selection_metric": "validation_balanced_accuracy",
+    "tie_breaker": "validation_loss",
+    "best_result": {
+        "experiment": "augmented_original_plus_augmented_trial_10",
+        "run_id": "9adb57ea7a4843e5aca4c18e908ba517",
+        "variant": "augmented_original_plus_augmented",
+        "trial_number": 10,
+        "hyperparameters": {
+            "learning_rate": 0.001,
+            "batch_size": 64,
+            "weight_decay": 0.0001
+        },
+        "best_epoch": 8,
+        "epochs_completed": 15,
+        "train_samples": 3487,
+        "validation_samples": 644,
+        "class_distribution": {
+            "normal": 2767,
+            "abnormal": 720
+        },
+        "class_weights": [
+            0.6301047801971436,
+            2.421527862548828
+        ],
+        "validation_metrics": {
+            "accuracy": 0.9813664596273292,
+            "balanced_accuracy": 0.9902755267423015,
+            "macro_f1": 0.9041809254575212,
+            "abnormal_precision": 0.6923076923076923,
+            "abnormal_recall": 1.0,
+            "confusion_matrix": [
+                [
+                    605,
+                    12
+                ],
+                [
+                    0,
+                    27
+                ]
+            ],
+            "loss": 0.041821289167996864
+        },
+        "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\augmented_original_plus_augmented_trial_10\\best_model.pt"
+    },
+    "all_results": [
+        {
+            "experiment": "augmented_original_plus_augmented_trial_01",
+            "run_id": "e1dbd48d456241e59536a3e20ea9d2af",
+            "variant": "augmented_original_plus_augmented",
+            "trial_number": 1,
+            "hyperparameters": {
+                "learning_rate": 5e-05,
+                "batch_size": 32,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 13,
+            "epochs_completed": 15,
+            "train_samples": 3487,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 720
+            },
+            "class_weights": [
+                0.6301047801971436,
+                2.421527862548828
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9922360248447205,
+                "balanced_accuracy": 0.9074074074074074,
+                "macro_f1": 0.9469618355816902,
+                "abnormal_precision": 1.0,
+                "abnormal_recall": 0.8148148148148148,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        5,
+                        22
+                    ]
+                ],
+                "loss": 0.06093390115322719
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\augmented_original_plus_augmented_trial_01\\best_model.pt"
+        },
+        {
+            "experiment": "augmented_original_plus_augmented_trial_02",
+            "run_id": "0ae04e6c75e04652b03e2e1fc43057aa",
+            "variant": "augmented_original_plus_augmented",
+            "trial_number": 2,
+            "hyperparameters": {
+                "learning_rate": 5e-05,
+                "batch_size": 64,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 10,
+            "epochs_completed": 15,
+            "train_samples": 3487,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 720
+            },
+            "class_weights": [
+                0.6301047801971436,
+                2.421527862548828
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9922360248447205,
+                "balanced_accuracy": 0.9074074074074074,
+                "macro_f1": 0.9469618355816902,
+                "abnormal_precision": 1.0,
+                "abnormal_recall": 0.8148148148148148,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        5,
+                        22
+                    ]
+                ],
+                "loss": 0.0761011732418252
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\augmented_original_plus_augmented_trial_02\\best_model.pt"
+        },
+        {
+            "experiment": "augmented_original_plus_augmented_trial_03",
+            "run_id": "2d0e55d2a3df441cb19cf2ced2a6db16",
+            "variant": "augmented_original_plus_augmented",
+            "trial_number": 3,
+            "hyperparameters": {
+                "learning_rate": 0.0001,
+                "batch_size": 32,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 9,
+            "epochs_completed": 15,
+            "train_samples": 3487,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 720
+            },
+            "class_weights": [
+                0.6301047801971436,
+                2.421527862548828
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9953416149068323,
+                "balanced_accuracy": 0.9444444444444444,
+                "macro_f1": 0.969375624138095,
+                "abnormal_precision": 1.0,
+                "abnormal_recall": 0.8888888888888888,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        3,
+                        24
+                    ]
+                ],
+                "loss": 0.03574272325647104
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\augmented_original_plus_augmented_trial_03\\best_model.pt"
+        },
+        {
+            "experiment": "augmented_original_plus_augmented_trial_04",
+            "run_id": "ecdfe9ab271a491b8cca0deb2756a1c0",
+            "variant": "augmented_original_plus_augmented",
+            "trial_number": 4,
+            "hyperparameters": {
+                "learning_rate": 0.0001,
+                "batch_size": 64,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 4,
+            "epochs_completed": 15,
+            "train_samples": 3487,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 720
+            },
+            "class_weights": [
+                0.6301047801971436,
+                2.421527862548828
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9922360248447205,
+                "balanced_accuracy": 0.9074074074074074,
+                "macro_f1": 0.9469618355816902,
+                "abnormal_precision": 1.0,
+                "abnormal_recall": 0.8148148148148148,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        5,
+                        22
+                    ]
+                ],
+                "loss": 0.06631339322602064
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\augmented_original_plus_augmented_trial_04\\best_model.pt"
+        },
+        {
+            "experiment": "augmented_original_plus_augmented_trial_05",
+            "run_id": "a3ce0964af644a768e1cd54319f5376f",
+            "variant": "augmented_original_plus_augmented",
+            "trial_number": 5,
+            "hyperparameters": {
+                "learning_rate": 0.0003,
+                "batch_size": 32,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 9,
+            "epochs_completed": 15,
+            "train_samples": 3487,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 720
+            },
+            "class_weights": [
+                0.6301047801971436,
+                2.421527862548828
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9922360248447205,
+                "balanced_accuracy": 0.978239990395582,
+                "macro_f1": 0.9541094816651703,
+                "abnormal_precision": 0.8666666666666667,
+                "abnormal_recall": 0.9629629629629629,
+                "confusion_matrix": [
+                    [
+                        613,
+                        4
+                    ],
+                    [
+                        1,
+                        26
+                    ]
+                ],
+                "loss": 0.01624003401451299
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\augmented_original_plus_augmented_trial_05\\best_model.pt"
+        },
+        {
+            "experiment": "augmented_original_plus_augmented_trial_06",
+            "run_id": "72292f9866b0433bbf12574acdf3980a",
+            "variant": "augmented_original_plus_augmented",
+            "trial_number": 6,
+            "hyperparameters": {
+                "learning_rate": 0.0003,
+                "batch_size": 64,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 15,
+            "epochs_completed": 15,
+            "train_samples": 3487,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 720
+            },
+            "class_weights": [
+                0.6301047801971436,
+                2.421527862548828
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9953416149068323,
+                "balanced_accuracy": 0.9444444444444444,
+                "macro_f1": 0.969375624138095,
+                "abnormal_precision": 1.0,
+                "abnormal_recall": 0.8888888888888888,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        3,
+                        24
+                    ]
+                ],
+                "loss": 0.03654428322254304
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\augmented_original_plus_augmented_trial_06\\best_model.pt"
+        },
+        {
+            "experiment": "augmented_original_plus_augmented_trial_07",
+            "run_id": "d2ead7cc309c43e58a365aec6458e5d3",
+            "variant": "augmented_original_plus_augmented",
+            "trial_number": 7,
+            "hyperparameters": {
+                "learning_rate": 0.0005,
+                "batch_size": 32,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 2,
+            "epochs_completed": 14,
+            "train_samples": 3487,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 720
+            },
+            "class_weights": [
+                0.6301047801971436,
+                2.421527862548828
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9984472049689441,
+                "balanced_accuracy": 0.9814814814814814,
+                "macro_f1": 0.9901611794362539,
+                "abnormal_precision": 1.0,
+                "abnormal_recall": 0.9629629629629629,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        1,
+                        26
+                    ]
+                ],
+                "loss": 0.09613206010653134
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\augmented_original_plus_augmented_trial_07\\best_model.pt"
+        },
+        {
+            "experiment": "augmented_original_plus_augmented_trial_08",
+            "run_id": "100fd7ff20eb41caa53803773e5b4904",
+            "variant": "augmented_original_plus_augmented",
+            "trial_number": 8,
+            "hyperparameters": {
+                "learning_rate": 0.0005,
+                "batch_size": 64,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 15,
+            "epochs_completed": 15,
+            "train_samples": 3487,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 720
+            },
+            "class_weights": [
+                0.6301047801971436,
+                2.421527862548828
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9658385093167702,
+                "balanced_accuracy": 0.9290473617864217,
+                "macro_f1": 0.8338259441707718,
+                "abnormal_precision": 0.5581395348837209,
+                "abnormal_recall": 0.8888888888888888,
+                "confusion_matrix": [
+                    [
+                        598,
+                        19
+                    ],
+                    [
+                        3,
+                        24
+                    ]
+                ],
+                "loss": 0.08669531578143845
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\augmented_original_plus_augmented_trial_08\\best_model.pt"
+        },
+        {
+            "experiment": "augmented_original_plus_augmented_trial_09",
+            "run_id": "86c454017ae244acab9a92d4974ac6ad",
+            "variant": "augmented_original_plus_augmented",
+            "trial_number": 9,
+            "hyperparameters": {
+                "learning_rate": 0.001,
+                "batch_size": 32,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 4,
+            "epochs_completed": 15,
+            "train_samples": 3487,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 720
+            },
+            "class_weights": [
+                0.6301047801971436,
+                2.421527862548828
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9254658385093167,
+                "balanced_accuracy": 0.9433939612221622,
+                "macro_f1": 0.7397979797979798,
+                "abnormal_precision": 0.3561643835616438,
+                "abnormal_recall": 0.9629629629629629,
+                "confusion_matrix": [
+                    [
+                        570,
+                        47
+                    ],
+                    [
+                        1,
+                        26
+                    ]
+                ],
+                "loss": 0.15670449399860772
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\augmented_original_plus_augmented_trial_09\\best_model.pt"
+        },
+        {
+            "experiment": "augmented_original_plus_augmented_trial_10",
+            "run_id": "9adb57ea7a4843e5aca4c18e908ba517",
+            "variant": "augmented_original_plus_augmented",
+            "trial_number": 10,
+            "hyperparameters": {
+                "learning_rate": 0.001,
+                "batch_size": 64,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 8,
+            "epochs_completed": 15,
+            "train_samples": 3487,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 720
+            },
+            "class_weights": [
+                0.6301047801971436,
+                2.421527862548828
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9813664596273292,
+                "balanced_accuracy": 0.9902755267423015,
+                "macro_f1": 0.9041809254575212,
+                "abnormal_precision": 0.6923076923076923,
+                "abnormal_recall": 1.0,
+                "confusion_matrix": [
+                    [
+                        605,
+                        12
+                    ],
+                    [
+                        0,
+                        27
+                    ]
+                ],
+                "loss": 0.041821289167996864
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\augmented_original_plus_augmented_trial_10\\best_model.pt"
+        }
+    ]
+}

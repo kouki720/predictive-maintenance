@@ -76,16 +76,31 @@ class SimpleFusion(nn.Module):
         )
 
         print("\n========== SIMPLE FUSION ==========")
-        print(
-            f"Sensor embedding: "
-            f"{self.sensor_embedding_dim}"
-        )
-        print(
-            f"Report embedding: "
-            f"{self.report_embedding_dim}"
-        )
+        print(f"Sensor embedding: {self.sensor_embedding_dim}")
+        print(f"Report embedding: {self.report_embedding_dim}")
         print(f"Fusion dimension: {self.fusion_dim}")
         print(f"Classes: {n_classes}")
+
+    # ---------------------------------------------------------
+    # KEEP FROZEN ENCODERS IN EVAL MODE
+    # ---------------------------------------------------------
+
+    def train(self, mode=True):
+        """
+        The fusion classifier can train normally.
+        Frozen encoders must always remain in evaluation mode.
+        """
+
+        super().train(mode)
+
+        self.sensor_encoder.eval()
+        self.report_encoder.eval()
+
+        return self
+
+    # ---------------------------------------------------------
+    # FORWARD
+    # ---------------------------------------------------------
 
     def forward(
         self,
@@ -96,18 +111,25 @@ class SimpleFusion(nn.Module):
     ):
 
         # Sensor representation.
-        sensor_embedding = self.sensor_encoder.get_embedding(
-            sensor_values,
-            feature_mask,
-        )
+        # The sensor encoder is frozen by the training pipeline.
+        with torch.no_grad():
+            sensor_embedding = (
+                self.sensor_encoder.get_embedding(
+                    sensor_values,
+                    feature_mask,
+                )
+            )
 
         # Report representation.
-        report_embedding = self.report_encoder.get_embedding(
-            report_texts,
-            report_masks,
+        # MiniLM is frozen and processes report chunks in batches.
+        report_embedding = (
+            self.report_encoder.get_embedding(
+                report_texts,
+                report_masks,
+            )
         )
 
-        # Ensure both representations use the same device.
+        # Align device and dtype.
         report_embedding = report_embedding.to(
             device=sensor_embedding.device,
             dtype=sensor_embedding.dtype,
@@ -122,10 +144,14 @@ class SimpleFusion(nn.Module):
             dim=1,
         )
 
-        # Final classification.
+        # Fusion classifier remains trainable.
         logits = self.classifier(fused_embedding)
 
         return fused_embedding, logits
+
+    # ---------------------------------------------------------
+    # GET EMBEDDING
+    # ---------------------------------------------------------
 
     def get_embedding(
         self,

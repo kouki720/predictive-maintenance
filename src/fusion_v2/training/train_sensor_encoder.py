@@ -4,12 +4,17 @@ import csv
 import json
 import pickle
 import random
+import itertools
 
 import numpy as np
 import torch
 import torch.nn as nn
+import mlflow
+import matplotlib.pyplot as plt
+
 from torch.utils.data import DataLoader, TensorDataset
 
+from src.common.config_loader import get_path, get_value
 from src.fusion_v2.embeddings.sensor_encoder import SensorEncoder
 
 
@@ -17,62 +22,77 @@ from src.fusion_v2.embeddings.sensor_encoder import SensorEncoder
 # CONFIGURATION
 # ============================================================
 
+TRAIN_FILE = get_path("fusion_v2.datasets.train")
+VALIDATION_FILE = get_path("fusion_v2.datasets.validation")
+TEST_FILE = get_path("fusion_v2.datasets.test")
+
+OUTPUT_DIR = get_path("fusion_v2.models.sensor_only")
+
+SEED = int(get_value("training.sensor_only.seed"))
+EPOCHS = int(get_value("training.sensor_only.epochs"))
+PATIENCE = int(get_value("training.sensor_only.patience"))
+
+SCHEDULER_PATIENCE = int(
+    get_value("training.sensor_only.scheduler_patience")
+)
+
+SEARCH_GRID = get_value("training.sensor_only.search_grid")
+
+if not isinstance(SEARCH_GRID, dict):
+    raise ValueError("training.sensor_only.search_grid est invalide.")
+
+for key in ("learning_rate", "batch_size", "weight_decay"):
+    if not SEARCH_GRID.get(key):
+        raise ValueError(f"Grille de recherche invalide : {key}")
+
+SEARCH_CONFIGS = [
+    {
+        "learning_rate": float(lr),
+        "batch_size": int(batch),
+        "weight_decay": float(wd),
+    }
+    for lr, batch, wd in itertools.product(
+        SEARCH_GRID["learning_rate"],
+        SEARCH_GRID["batch_size"],
+        SEARCH_GRID["weight_decay"],
+    )
+]
+
+SEQUENCE_LENGTH = int(
+    get_value("fusion_v2.dimensions.sensor_sequence_length")
+)
+
+N_FEATURES = int(
+    get_value("fusion_v2.dimensions.sensor_features")
+)
+
+EMBEDDING_DIM = int(
+    get_value("fusion_v2.dimensions.sensor_embedding")
+)
+
+N_CLASSES = int(
+    get_value("fusion_v2.dimensions.n_classes")
+)
+
+MLFLOW_TRACKING_URI = str(
+    get_value("mlflow.tracking_uri")
+)
+
+MLFLOW_EXPERIMENT = str(
+    get_value("mlflow.experiment.sensor_only")
+)
+
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
-TRAIN_FILE = (
-    PROJECT_ROOT
-    / "datasets"
-    / "processed"
-    / "fusion_v2"
-    / "augmented"
-    / "train_augmented.pkl"
-)
+# Résoudre le chemin local MLflow depuis la racine du projet.
+if "://" not in MLFLOW_TRACKING_URI:
 
-VALIDATION_FILE = (
-    PROJECT_ROOT
-    / "datasets"
-    / "processed"
-    / "fusion_v2"
-    / "augmented"
-    / "validation_scaled.pkl"
-)
+    tracking_path = Path(MLFLOW_TRACKING_URI)
 
-OUTPUT_DIR = (
-    PROJECT_ROOT
-    / "models"
-    / "fusion_v2"
-    / "sensor_encoder"
-)
+    if not tracking_path.is_absolute():
+        tracking_path = PROJECT_ROOT / tracking_path
 
-SEED = 42
-
-EPOCHS = 80
-BATCH_SIZE = 64
-LEARNING_RATE = 1e-3
-WEIGHT_DECAY = 1e-4
-PATIENCE = 12
-
-EMBEDDING_DIM = 128
-N_FEATURES = 20
-N_CLASSES = 2
-
-
-# ============================================================
-# REPRODUCIBILITY
-# ============================================================
-
-def set_seed(seed=SEED):
-
-    random.seed(seed)
-    np.random.seed(seed)
-
-    torch.manual_seed(seed)
-
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
-
-    torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.benchmark = False
+    MLFLOW_TRACKING_URI = str(tracking_path.resolve())
 
 
 # ============================================================
@@ -85,27 +105,44 @@ DEVICE = torch.device(
 
 
 # ============================================================
+# REPRODUCIBILITY
+# ============================================================
+
+def set_seed(seed):
+
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+
+
+# ============================================================
 # DATA LOADING
 # ============================================================
 
 def load_pickle(path):
 
-    if not path.exists():
+    if not path.is_file():
         raise FileNotFoundError(
-            f"Dataset not found: {path}"
+            f"Dataset introuvable : {path}"
         )
 
-    with open(path, "rb") as file:
+    with path.open("rb") as file:
         data = pickle.load(file)
 
     if not isinstance(data, list):
         raise TypeError(
-            f"Expected a list of samples in {path.name}"
+            f"Une liste d'échantillons est attendue dans {path.name}"
         )
 
     if not data:
         raise ValueError(
-            f"Dataset is empty: {path.name}"
+            f"Dataset vide : {path.name}"
         )
 
     return data
@@ -126,10 +163,11 @@ def prepare_dataset(samples, dataset_name):
         ]
 
         for field in required_fields:
+
             if field not in sample:
                 raise KeyError(
-                    f"{dataset_name}, sample {index}: "
-                    f"missing field '{field}'"
+                    f"{dataset_name}, échantillon {index} : "
+                    f"champ '{field}' absent."
                 )
 
         values = np.asarray(
@@ -144,22 +182,28 @@ def prepare_dataset(samples, dataset_name):
 
         target = int(sample["target"])
 
-        if values.shape != (24, N_FEATURES):
+        expected_shape = (
+            SEQUENCE_LENGTH,
+            N_FEATURES,
+        )
+
+        if values.shape != expected_shape:
             raise ValueError(
-                f"{dataset_name}, sample {index}: "
-                f"invalid sensor shape {values.shape}"
+                f"{dataset_name}, échantillon {index} : "
+                f"forme incorrecte {values.shape}, "
+                f"attendue {expected_shape}."
             )
 
         if mask.shape != values.shape:
             raise ValueError(
-                f"{dataset_name}, sample {index}: "
-                "feature_mask shape mismatch"
+                f"{dataset_name}, échantillon {index} : "
+                "la forme de feature_mask est incorrecte."
             )
 
-        if target not in (0, 1):
+        if target not in range(N_CLASSES):
             raise ValueError(
-                f"{dataset_name}, sample {index}: "
-                f"invalid target {target}"
+                f"{dataset_name}, échantillon {index} : "
+                f"target incorrect : {target}"
             )
 
         sensor_values.append(values)
@@ -171,12 +215,12 @@ def prepare_dataset(samples, dataset_name):
     y = np.asarray(targets, dtype=np.int64)
 
     if not np.isfinite(X).all():
-        non_finite = int((~np.isfinite(X)).sum())
+
+        count = int((~np.isfinite(X)).sum())
 
         print(
-            f"[INFO] {dataset_name}: "
-            f"{non_finite} non-finite values detected. "
-            "They will be handled by SensorEncoder."
+            f"[INFO] {dataset_name} : {count} valeurs "
+            "non finies seront traitées par SensorEncoder."
         )
 
     return (
@@ -184,6 +228,26 @@ def prepare_dataset(samples, dataset_name):
         torch.from_numpy(M),
         torch.from_numpy(y),
     )
+
+
+def create_loader(
+    tensors,
+    batch_size,
+    shuffle=False,
+    generator=None,
+):
+
+    dataset = TensorDataset(*tensors)
+
+    loader = DataLoader(
+        dataset,
+        batch_size=batch_size,
+        shuffle=shuffle,
+        num_workers=0,
+        generator=generator,
+    )
+
+    return dataset, loader
 
 
 # ============================================================
@@ -199,20 +263,18 @@ def calculate_class_weights(targets):
 
     if np.any(counts == 0):
         raise ValueError(
-            f"At least one class is missing: {counts}"
+            f"Une classe est absente du dataset : {counts}"
         )
 
-    total = counts.sum()
-
-    weights = total / (
+    weights = counts.sum() / (
         N_CLASSES * counts
     )
 
-    print("\nCLASS DISTRIBUTION")
+    print("\nDISTRIBUTION DES CLASSES")
     print("------------------------------")
-    print(f"NORMAL   (0): {counts[0]}")
-    print(f"ABNORMAL (1): {counts[1]}")
-    print(f"Weights: {weights}")
+    print(f"NORMAL   (0) : {counts[0]}")
+    print(f"ABNORMAL (1) : {counts[1]}")
+    print(f"Poids         : {weights}")
 
     return torch.tensor(
         weights,
@@ -239,63 +301,43 @@ def calculate_metrics(y_true, y_pred):
         cm[int(true), int(pred)] += 1
 
     class_recalls = []
-
     class_f1s = []
 
     for class_id in range(N_CLASSES):
 
         tp = cm[class_id, class_id]
-
         fn = cm[class_id, :].sum() - tp
         fp = cm[:, class_id].sum() - tp
 
         recall = (
             tp / (tp + fn)
-            if (tp + fn) > 0
-            else 0.0
+            if (tp + fn) > 0 else 0.0
         )
 
         precision = (
             tp / (tp + fp)
-            if (tp + fp) > 0
-            else 0.0
+            if (tp + fp) > 0 else 0.0
         )
 
         f1 = (
             2 * precision * recall / (precision + recall)
-            if (precision + recall) > 0
-            else 0.0
+            if (precision + recall) > 0 else 0.0
         )
 
         class_recalls.append(float(recall))
         class_f1s.append(float(f1))
 
-    accuracy = (
-        float(np.mean(y_true == y_pred))
-    )
-
-    balanced_accuracy = float(
-        np.mean(class_recalls)
-    )
-
-    macro_f1 = float(
-        np.mean(class_f1s)
-    )
-
-    abnormal_precision = float(
-        cm[1, 1] / cm[:, 1].sum()
-        if cm[:, 1].sum() > 0
-        else 0.0
-    )
-
-    abnormal_recall = class_recalls[1]
+    accuracy = float(np.mean(y_true == y_pred))
 
     return {
         "accuracy": accuracy,
-        "balanced_accuracy": balanced_accuracy,
-        "macro_f1": macro_f1,
-        "abnormal_precision": abnormal_precision,
-        "abnormal_recall": abnormal_recall,
+        "balanced_accuracy": float(np.mean(class_recalls)),
+        "macro_f1": float(np.mean(class_f1s)),
+        "abnormal_precision": float(
+            cm[1, 1] / cm[:, 1].sum()
+            if cm[:, 1].sum() > 0 else 0.0
+        ),
+        "abnormal_recall": class_recalls[1],
         "confusion_matrix": cm.tolist(),
     }
 
@@ -309,7 +351,6 @@ def evaluate(model, loader, criterion):
     model.eval()
 
     total_loss = 0.0
-
     all_targets = []
     all_predictions = []
 
@@ -321,22 +362,13 @@ def evaluate(model, loader, criterion):
             masks = masks.to(DEVICE)
             targets = targets.to(DEVICE)
 
-            _, logits = model(
-                values,
-                masks,
-            )
+            _, logits = model(values, masks)
 
-            loss = criterion(
-                logits,
-                targets,
-            )
+            loss = criterion(logits, targets)
 
             total_loss += loss.item() * targets.size(0)
 
-            predictions = torch.argmax(
-                logits,
-                dim=1,
-            )
+            predictions = torch.argmax(logits, dim=1)
 
             all_targets.extend(
                 targets.cpu().numpy().tolist()
@@ -351,29 +383,281 @@ def evaluate(model, loader, criterion):
         all_predictions,
     )
 
-    metrics["loss"] = (
-        total_loss / len(loader.dataset)
-    )
+    metrics["loss"] = total_loss / len(loader.dataset)
 
     return metrics
 
 
 # ============================================================
-# TRAINING
+# CSV AND JSON
+# ============================================================
+
+def save_history(history, output_file):
+
+    if not history:
+        raise ValueError("Historique d'entraînement vide.")
+
+    with output_file.open(
+        "w",
+        newline="",
+        encoding="utf-8",
+    ) as file:
+
+        writer = csv.DictWriter(
+            file,
+            fieldnames=history[0].keys(),
+        )
+
+        writer.writeheader()
+        writer.writerows(history)
+
+
+def save_json(data, output_file):
+
+    with output_file.open(
+        "w",
+        encoding="utf-8",
+    ) as file:
+
+        json.dump(
+            data,
+            file,
+            indent=4,
+            ensure_ascii=False,
+        )
+
+
+# ============================================================
+# GRAPHS
+# ============================================================
+
+def create_training_plots(history, output_dir):
+
+    epochs = [row["epoch"] for row in history]
+
+    # Loss
+    plt.figure(figsize=(10, 6))
+
+    plt.plot(
+        epochs,
+        [row["train_loss"] for row in history],
+        label="Train Loss",
+    )
+
+    plt.plot(
+        epochs,
+        [row["val_loss"] for row in history],
+        label="Validation Loss",
+    )
+
+    plt.xlabel("Époque")
+    plt.ylabel("Loss")
+    plt.title("Sensor Encoder - Loss")
+    plt.legend()
+    plt.grid(True)
+    plt.tight_layout()
+
+    loss_file = output_dir / "loss_curve.png"
+    plt.savefig(loss_file, dpi=150)
+    plt.close()
+
+    # Balanced Accuracy
+    plt.figure(figsize=(10, 6))
+
+    plt.plot(
+        epochs,
+        [row["train_balanced_accuracy"] for row in history],
+        label="Train Balanced Accuracy",
+    )
+
+    plt.plot(
+        epochs,
+        [row["val_balanced_accuracy"] for row in history],
+        label="Validation Balanced Accuracy",
+    )
+
+    plt.xlabel("Époque")
+    plt.ylabel("Balanced Accuracy")
+    plt.title("Sensor Encoder - Balanced Accuracy")
+    plt.legend()
+    plt.grid(True)
+    plt.tight_layout()
+
+    balanced_file = output_dir / "balanced_accuracy_curve.png"
+    plt.savefig(balanced_file, dpi=150)
+    plt.close()
+
+    # Macro F1
+    plt.figure(figsize=(10, 6))
+
+    plt.plot(
+        epochs,
+        [row["train_macro_f1"] for row in history],
+        label="Train Macro F1",
+    )
+
+    plt.plot(
+        epochs,
+        [row["val_macro_f1"] for row in history],
+        label="Validation Macro F1",
+    )
+
+    plt.xlabel("Époque")
+    plt.ylabel("Macro F1")
+    plt.title("Sensor Encoder - Macro F1")
+    plt.legend()
+    plt.grid(True)
+    plt.tight_layout()
+
+    f1_file = output_dir / "macro_f1_curve.png"
+    plt.savefig(f1_file, dpi=150)
+    plt.close()
+
+    # Abnormal Recall
+    plt.figure(figsize=(10, 6))
+
+    plt.plot(
+        epochs,
+        [row["train_abnormal_recall"] for row in history],
+        label="Train Abnormal Recall",
+    )
+
+    plt.plot(
+        epochs,
+        [row["val_abnormal_recall"] for row in history],
+        label="Validation Abnormal Recall",
+    )
+
+    plt.xlabel("Époque")
+    plt.ylabel("Abnormal Recall")
+    plt.title("Sensor Encoder - Abnormal Recall")
+    plt.legend()
+    plt.grid(True)
+    plt.tight_layout()
+
+    recall_file = output_dir / "abnormal_recall_curve.png"
+    plt.savefig(recall_file, dpi=150)
+    plt.close()
+
+    # Learning Rate
+    plt.figure(figsize=(10, 6))
+
+    plt.plot(
+        epochs,
+        [row["learning_rate"] for row in history],
+        label="Learning Rate",
+    )
+
+    plt.xlabel("Époque")
+    plt.ylabel("Learning Rate")
+    plt.title("Sensor Encoder - Learning Rate")
+    plt.legend()
+    plt.grid(True)
+    plt.tight_layout()
+
+    lr_file = output_dir / "learning_rate_curve.png"
+    plt.savefig(lr_file, dpi=150)
+    plt.close()
+
+    return [
+        loss_file,
+        balanced_file,
+        f1_file,
+        recall_file,
+        lr_file,
+    ]
+
+
+def create_confusion_matrix_plot(matrix, output_file, title):
+
+    matrix = np.asarray(matrix)
+
+    plt.figure(figsize=(6, 5))
+    plt.imshow(matrix, interpolation="nearest")
+    plt.title(title)
+    plt.colorbar()
+
+    class_names = ["NORMAL", "ABNORMAL"]
+
+    plt.xticks(
+        range(N_CLASSES),
+        class_names,
+    )
+
+    plt.yticks(
+        range(N_CLASSES),
+        class_names,
+    )
+
+    plt.xlabel("Prédiction")
+    plt.ylabel("Valeur réelle")
+
+    for i in range(N_CLASSES):
+        for j in range(N_CLASSES):
+
+            plt.text(
+                j,
+                i,
+                str(matrix[i, j]),
+                ha="center",
+                va="center",
+            )
+
+    plt.tight_layout()
+    plt.savefig(output_file, dpi=150)
+    plt.close()
+
+
+# ============================================================
+# MLFLOW
+# ============================================================
+
+def configure_mlflow():
+
+    mlflow.set_tracking_uri(MLFLOW_TRACKING_URI)
+    mlflow.set_experiment(MLFLOW_EXPERIMENT)
+
+
+def log_epoch_metrics(row):
+
+    metrics = {
+        key: float(value)
+        for key, value in row.items()
+        if key != "epoch"
+    }
+
+    mlflow.log_metrics(
+        metrics,
+        step=int(row["epoch"]),
+    )
+
+
+# ============================================================
+# TRAINING EXPERIMENT
 # ============================================================
 
 def train_experiment(
     experiment_name,
     train_samples,
     validation_tensors,
+    hyperparameters,
+    variant_name,
+    trial_number,
 ):
 
     print("\n")
-    print("=" * 60)
-    print(f"EXPERIMENT: {experiment_name}")
-    print("=" * 60)
+    print("=" * 70)
+    print(f"EXPERIENCE : {experiment_name}")
+    print(f"VARIANT : {variant_name}")
+    print(f"TRIAL : {trial_number}/{len(SEARCH_CONFIGS)}")
+    print(f"HYPERPARAMETERS : {hyperparameters}")
+    print("=" * 70)
 
-    set_seed()
+    set_seed(SEED)
+
+    batch_size = hyperparameters["batch_size"]
+    learning_rate = hyperparameters["learning_rate"]
+    weight_decay = hyperparameters["weight_decay"]
 
     X_train, M_train, y_train = prepare_dataset(
         train_samples,
@@ -382,43 +666,27 @@ def train_experiment(
 
     X_val, M_val, y_val = validation_tensors
 
-    print("\nDATASET SHAPES")
-    print("------------------------------")
-    print(f"Train:      {tuple(X_train.shape)}")
-    print(f"Validation: {tuple(X_val.shape)}")
+    class_weights = calculate_class_weights(y_train)
 
-    class_weights = calculate_class_weights(
-        y_train
-    )
+    train_tensors = (X_train, M_train, y_train)
 
-    train_dataset = TensorDataset(
-        X_train,
-        M_train,
-        y_train,
-    )
-
-    validation_dataset = TensorDataset(
-        X_val,
-        M_val,
-        y_val,
-    )
-
-    generator = torch.Generator()
-    generator.manual_seed(SEED)
-
-    train_loader = DataLoader(
-        train_dataset,
-        batch_size=BATCH_SIZE,
+    train_dataset, train_loader = create_loader(
+        train_tensors,
+        batch_size=batch_size,
         shuffle=True,
-        num_workers=0,
-        generator=generator,
+        generator=torch.Generator().manual_seed(SEED),
     )
 
-    validation_loader = DataLoader(
-        validation_dataset,
-        batch_size=BATCH_SIZE,
+    _, train_eval_loader = create_loader(
+        train_tensors,
+        batch_size=batch_size,
         shuffle=False,
-        num_workers=0,
+    )
+
+    validation_dataset, validation_loader = create_loader(
+        (X_val, M_val, y_val),
+        batch_size=batch_size,
+        shuffle=False,
     )
 
     model = SensorEncoder(
@@ -433,26 +701,21 @@ def train_experiment(
 
     optimizer = torch.optim.AdamW(
         model.parameters(),
-        lr=LEARNING_RATE,
-        weight_decay=WEIGHT_DECAY,
+        lr=learning_rate,
+        weight_decay=weight_decay,
     )
 
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
         optimizer,
         mode="min",
         factor=0.5,
-        patience=5,
+        patience=SCHEDULER_PATIENCE,
     )
 
     experiment_dir = OUTPUT_DIR / experiment_name
-    experiment_dir.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
+    experiment_dir.mkdir(parents=True, exist_ok=True)
 
-    best_checkpoint = (
-        experiment_dir / "best_model.pt"
-    )
+    best_checkpoint = experiment_dir / "best_model.pt"
 
     history = []
 
@@ -462,238 +725,500 @@ def train_experiment(
 
     epochs_without_improvement = 0
 
-    # --------------------------------------------------------
-    # EPOCH LOOP
-    # --------------------------------------------------------
+    with mlflow.start_run(run_name=experiment_name) as run:
 
-    for epoch in range(1, EPOCHS + 1):
+        run_id = run.info.run_id
 
-        model.train()
+        mlflow.set_tags({
+            "model": "SensorEncoder",
+            "modality": "sensor",
+            "training_variant": variant_name,
+            "trial_number": str(trial_number),
+            "selection_metric": "validation_balanced_accuracy",
+        })
 
-        running_loss = 0.0
+        mlflow.log_params({
+            "seed": SEED,
+            "epochs": EPOCHS,
+            "batch_size": batch_size,
+            "learning_rate": learning_rate,
+            "weight_decay": weight_decay,
+            "early_stopping_patience": PATIENCE,
+            "scheduler_patience": SCHEDULER_PATIENCE,
+            "sequence_length": SEQUENCE_LENGTH,
+            "n_features": N_FEATURES,
+            "embedding_dim": EMBEDDING_DIM,
+            "n_classes": N_CLASSES,
+            "optimizer": "AdamW",
+            "scheduler": "ReduceLROnPlateau",
+            "loss_function": "WeightedCrossEntropyLoss",
+            "train_samples": len(train_dataset),
+            "validation_samples": len(validation_dataset),
+            "search_total_configurations": len(SEARCH_CONFIGS),
+        })
 
-        for values, masks, targets in train_loader:
+        # ----------------------------------------------------
+        # EPOCH LOOP
+        # ----------------------------------------------------
 
-            values = values.to(DEVICE)
-            masks = masks.to(DEVICE)
-            targets = targets.to(DEVICE)
+        for epoch in range(1, EPOCHS + 1):
 
-            optimizer.zero_grad(set_to_none=True)
+            model.train()
 
-            _, logits = model(
-                values,
-                masks,
+            running_loss = 0.0
+
+            for values, masks, targets in train_loader:
+
+                values = values.to(DEVICE)
+                masks = masks.to(DEVICE)
+                targets = targets.to(DEVICE)
+
+                optimizer.zero_grad(set_to_none=True)
+
+                _, logits = model(values, masks)
+
+                loss = criterion(logits, targets)
+
+                loss.backward()
+                optimizer.step()
+
+                running_loss += (
+                    loss.item() * targets.size(0)
+                )
+
+            train_loss = running_loss / len(train_dataset)
+
+            train_metrics = evaluate(
+                model,
+                train_eval_loader,
+                criterion,
             )
 
-            loss = criterion(
-                logits,
-                targets,
+            val_metrics = evaluate(
+                model,
+                validation_loader,
+                criterion,
             )
 
-            loss.backward()
+            scheduler.step(val_metrics["loss"])
 
-            optimizer.step()
+            current_lr = optimizer.param_groups[0]["lr"]
 
-            running_loss += (
-                loss.item() * targets.size(0)
+            row = {
+                "epoch": epoch,
+                "train_loss": train_loss,
+                "train_accuracy": train_metrics["accuracy"],
+                "train_balanced_accuracy": train_metrics[
+                    "balanced_accuracy"
+                ],
+                "train_macro_f1": train_metrics["macro_f1"],
+                "train_abnormal_precision": train_metrics[
+                    "abnormal_precision"
+                ],
+                "train_abnormal_recall": train_metrics[
+                    "abnormal_recall"
+                ],
+                "val_loss": val_metrics["loss"],
+                "val_accuracy": val_metrics["accuracy"],
+                "val_balanced_accuracy": val_metrics[
+                    "balanced_accuracy"
+                ],
+                "val_macro_f1": val_metrics["macro_f1"],
+                "val_abnormal_precision": val_metrics[
+                    "abnormal_precision"
+                ],
+                "val_abnormal_recall": val_metrics[
+                    "abnormal_recall"
+                ],
+                "learning_rate": current_lr,
+            }
+
+            history.append(row)
+
+            log_epoch_metrics(row)
+
+            print(
+                f"Epoch {epoch:03d}/{EPOCHS} | "
+                f"Train Loss: {train_loss:.4f} | "
+                f"Val Loss: {val_metrics['loss']:.4f} | "
+                f"Train BA: {train_metrics['balanced_accuracy']:.4f} | "
+                f"Val BA: {val_metrics['balanced_accuracy']:.4f} | "
+                f"Val F1: {val_metrics['macro_f1']:.4f} | "
+                f"Val Recall: {val_metrics['abnormal_recall']:.4f}"
             )
 
-        train_loss = (
-            running_loss / len(train_dataset)
+            # -----------------------------------------------
+            # BEST CHECKPOINT
+            # -----------------------------------------------
+
+            current_score = val_metrics["balanced_accuracy"]
+
+            improved = (
+                current_score > best_balanced_accuracy
+                or (
+                    np.isclose(
+                        current_score,
+                        best_balanced_accuracy,
+                    )
+                    and val_metrics["loss"] < best_val_loss
+                )
+            )
+
+            if improved:
+
+                best_balanced_accuracy = current_score
+                best_val_loss = val_metrics["loss"]
+                best_epoch = epoch
+
+                epochs_without_improvement = 0
+
+                torch.save(
+                    {
+                        "epoch": epoch,
+                        "model_state_dict": model.state_dict(),
+                        "optimizer_state_dict": optimizer.state_dict(),
+                        "embedding_dim": EMBEDDING_DIM,
+                        "n_features": N_FEATURES,
+                        "sequence_length": SEQUENCE_LENGTH,
+                        "n_classes": N_CLASSES,
+                        "experiment": experiment_name,
+                        "validation_metrics": val_metrics,
+                        "class_weights": class_weights.cpu().tolist(),
+                        "seed": SEED,
+                        "hyperparameters": hyperparameters,
+                        "variant": variant_name,
+                    },
+                    best_checkpoint,
+                )
+
+                print(
+                    f"  -> Meilleur checkpoint sauvegardé "
+                    f"(époque {epoch})"
+                )
+
+            else:
+                epochs_without_improvement += 1
+
+            if epochs_without_improvement >= PATIENCE:
+
+                print(
+                    f"\nEarly stopping à l'époque {epoch}."
+                )
+                break
+
+        # ----------------------------------------------------
+        # LOAD BEST CHECKPOINT
+        # ----------------------------------------------------
+
+        checkpoint = torch.load(
+            best_checkpoint,
+            map_location=DEVICE,
+            weights_only=True,
         )
 
-        val_metrics = evaluate(
+        model.load_state_dict(
+            checkpoint["model_state_dict"]
+        )
+
+        best_metrics = evaluate(
             model,
             validation_loader,
             criterion,
         )
 
-        scheduler.step(
-            val_metrics["loss"]
-        )
+        # ----------------------------------------------------
+        # SAVE HISTORY AND METRICS
+        # ----------------------------------------------------
 
-        current_lr = optimizer.param_groups[0]["lr"]
+        history_file = experiment_dir / "history.csv"
+        save_history(history, history_file)
 
-        row = {
-            "epoch": epoch,
-            "train_loss": train_loss,
-            "val_loss": val_metrics["loss"],
-            "val_accuracy": val_metrics["accuracy"],
-            "val_balanced_accuracy": val_metrics[
-                "balanced_accuracy"
-            ],
-            "val_macro_f1": val_metrics["macro_f1"],
-            "val_abnormal_precision": val_metrics[
-                "abnormal_precision"
-            ],
-            "val_abnormal_recall": val_metrics[
-                "abnormal_recall"
-            ],
-            "learning_rate": current_lr,
+        metrics_file = experiment_dir / "metrics.json"
+
+        results = {
+            "experiment": experiment_name,
+            "run_id": run_id,
+            "variant": variant_name,
+            "trial_number": trial_number,
+            "hyperparameters": hyperparameters,
+            "best_epoch": best_epoch,
+            "epochs_completed": len(history),
+            "train_samples": len(train_dataset),
+            "validation_samples": len(validation_dataset),
+            "class_distribution": {
+                "normal": int((y_train == 0).sum()),
+                "abnormal": int((y_train == 1).sum()),
+            },
+            "class_weights": class_weights.cpu().tolist(),
+            "validation_metrics": best_metrics,
+            "checkpoint": str(best_checkpoint),
         }
 
-        history.append(row)
+        save_json(results, metrics_file)
 
-        print(
-            f"Epoch {epoch:03d}/{EPOCHS} | "
-            f"Train Loss: {train_loss:.4f} | "
-            f"Val Loss: {val_metrics['loss']:.4f} | "
-            f"Balanced Acc: "
-            f"{val_metrics['balanced_accuracy']:.4f} | "
-            f"Macro F1: {val_metrics['macro_f1']:.4f} | "
-            f"Abnormal Recall: "
-            f"{val_metrics['abnormal_recall']:.4f}"
+        # ----------------------------------------------------
+        # SAVE GRAPHS
+        # ----------------------------------------------------
+
+        plot_files = create_training_plots(
+            history,
+            experiment_dir,
+        )
+
+        confusion_file = (
+            experiment_dir / "validation_confusion_matrix.png"
+        )
+
+        create_confusion_matrix_plot(
+            best_metrics["confusion_matrix"],
+            confusion_file,
+            f"Validation - {experiment_name}",
         )
 
         # ----------------------------------------------------
-        # BEST CHECKPOINT
-        # Primary criterion: balanced accuracy.
-        # Tie-breaker: lower validation loss.
+        # LOG ARTIFACTS
         # ----------------------------------------------------
 
-        current_score = val_metrics[
-            "balanced_accuracy"
-        ]
+        mlflow.log_metric(
+            "best_epoch",
+            float(best_epoch),
+        )
 
-        improved = (
-            current_score > best_balanced_accuracy
-            or (
-                np.isclose(
-                    current_score,
-                    best_balanced_accuracy,
+        for metric_name, metric_value in best_metrics.items():
+
+            if metric_name != "confusion_matrix":
+
+                mlflow.log_metric(
+                    f"best_validation_{metric_name}",
+                    float(metric_value),
                 )
-                and val_metrics["loss"] < best_val_loss
-            )
+
+        mlflow.log_artifact(str(best_checkpoint))
+        mlflow.log_artifact(str(history_file))
+        mlflow.log_artifact(str(metrics_file))
+        mlflow.log_artifact(str(confusion_file))
+
+        for plot_file in plot_files:
+            mlflow.log_artifact(str(plot_file))
+
+        print("\nEXPERIENCE TERMINEE")
+        print("------------------------------")
+        print(f"Best epoch : {best_epoch}")
+        print(
+            f"Validation Balanced Accuracy : "
+            f"{best_metrics['balanced_accuracy']:.4f}"
+        )
+        print(f"Validation Macro F1 : {best_metrics['macro_f1']:.4f}")
+        print(f"Validation Abnormal Recall : {best_metrics['abnormal_recall']:.4f}")
+        print(f"Validation Loss : {best_metrics['loss']:.4f}")
+        print(f"MLflow Run ID : {run_id}")
+
+    return results
+
+
+# ============================================================
+# HYPERPARAMETER SEARCH
+# ============================================================
+
+def run_hyperparameter_search(
+    variant_name,
+    train_samples,
+    validation_tensors,
+):
+
+    all_results = []
+
+    print("\n")
+    print("#" * 70)
+    print(f"RECHERCHE : {variant_name}")
+    print(f"Nombre de configurations : {len(SEARCH_CONFIGS)}")
+    print("#" * 70)
+
+    for index, hyperparameters in enumerate(
+        SEARCH_CONFIGS,
+        start=1,
+    ):
+
+        experiment_name = (
+            f"{variant_name}_trial_{index:02d}"
         )
 
-        if improved:
+        print("\n")
+        print("-" * 70)
+        print(
+            f"CONFIGURATION {index}/{len(SEARCH_CONFIGS)}"
+        )
+        print(hyperparameters)
+        print("-" * 70)
 
-            best_balanced_accuracy = current_score
-            best_val_loss = val_metrics["loss"]
-            best_epoch = epoch
-
-            epochs_without_improvement = 0
-
-            torch.save(
-                {
-                    "epoch": epoch,
-                    "model_state_dict": model.state_dict(),
-                    "optimizer_state_dict": optimizer.state_dict(),
-                    "embedding_dim": EMBEDDING_DIM,
-                    "n_features": N_FEATURES,
-                    "n_classes": N_CLASSES,
-                    "experiment": experiment_name,
-                    "validation_metrics": val_metrics,
-                    "seed": SEED,
-                },
-                best_checkpoint,
-            )
-
-            print(
-                f"  -> Best checkpoint saved "
-                f"(epoch {epoch})"
-            )
-
-        else:
-
-            epochs_without_improvement += 1
-
-        if epochs_without_improvement >= PATIENCE:
-
-            print(
-                f"\nEarly stopping at epoch {epoch}."
-            )
-
-            break
-
-    # ========================================================
-    # SAVE HISTORY
-    # ========================================================
-
-    history_file = experiment_dir / "history.csv"
-
-    with open(
-        history_file,
-        "w",
-        newline="",
-        encoding="utf-8",
-    ) as file:
-
-        writer = csv.DictWriter(
-            file,
-            fieldnames=history[0].keys(),
+        result = train_experiment(
+            experiment_name=experiment_name,
+            train_samples=train_samples,
+            validation_tensors=validation_tensors,
+            hyperparameters=hyperparameters,
+            variant_name=variant_name,
+            trial_number=index,
         )
 
-        writer.writeheader()
-        writer.writerows(history)
+        all_results.append(result)
 
-    # ========================================================
-    # SAVE BEST METRICS
-    # ========================================================
+    # --------------------------------------------------------
+    # SELECT BEST CONFIGURATION
+    # --------------------------------------------------------
+
+    best_result = max(
+        all_results,
+        key=lambda result: (
+            result["validation_metrics"]["balanced_accuracy"],
+            -result["validation_metrics"]["loss"],
+        ),
+    )
+
+    search_results = {
+        "variant": variant_name,
+        "number_of_trials": len(all_results),
+        "selection_metric": "validation_balanced_accuracy",
+        "tie_breaker": "validation_loss",
+        "best_result": best_result,
+        "all_results": all_results,
+    }
+
+    results_file = (
+        OUTPUT_DIR / f"{variant_name}_search_results.json"
+    )
+
+    save_json(
+        search_results,
+        results_file,
+    )
+
+    # Log global search results in the selected run.
+    with mlflow.start_run(run_id=best_result["run_id"]):
+        mlflow.log_artifact(str(results_file))
+
+    print("\n")
+    print("=" * 70)
+    print(f"BEST CONFIGURATION : {variant_name}")
+    print("=" * 70)
+    print(f"Run : {best_result['experiment']}")
+    print(f"Hyperparameters : {best_result['hyperparameters']}")
+    print(
+        "Validation Balanced Accuracy : "
+        f"{best_result['validation_metrics']['balanced_accuracy']:.4f}"
+    )
+    print(
+        "Validation Macro F1 : "
+        f"{best_result['validation_metrics']['macro_f1']:.4f}"
+    )
+    print(
+        "Validation Abnormal Recall : "
+        f"{best_result['validation_metrics']['abnormal_recall']:.4f}"
+    )
+    print(
+        "Validation Loss : "
+        f"{best_result['validation_metrics']['loss']:.4f}"
+    )
+
+    return best_result
+
+
+# ============================================================
+# FINAL TEST EVALUATION
+# ============================================================
+
+def evaluate_best_experiment(best_result, test_tensors):
+
+    experiment_name = best_result["experiment"]
+
+    experiment_dir = OUTPUT_DIR / experiment_name
+    checkpoint_file = experiment_dir / "best_model.pt"
 
     checkpoint = torch.load(
-        best_checkpoint,
+        checkpoint_file,
         map_location=DEVICE,
         weights_only=True,
     )
+
+    hyperparameters = checkpoint["hyperparameters"]
+
+    X_test, M_test, y_test = test_tensors
+
+    test_dataset, test_loader = create_loader(
+        (X_test, M_test, y_test),
+        batch_size=hyperparameters["batch_size"],
+        shuffle=False,
+    )
+
+    model = SensorEncoder(
+        n_features=N_FEATURES,
+        embedding_dim=EMBEDDING_DIM,
+        n_classes=N_CLASSES,
+    ).to(DEVICE)
 
     model.load_state_dict(
         checkpoint["model_state_dict"]
     )
 
-    best_metrics = evaluate(
+    class_weights = torch.tensor(
+        checkpoint["class_weights"],
+        dtype=torch.float32,
+        device=DEVICE,
+    )
+
+    criterion = nn.CrossEntropyLoss(
+        weight=class_weights,
+    )
+
+    # Test évalué après la sélection sur Validation.
+    test_metrics = evaluate(
         model,
-        validation_loader,
+        test_loader,
         criterion,
     )
 
-    results = {
-        "experiment": experiment_name,
-        "best_epoch": best_epoch,
-        "epochs_completed": len(history),
-        "train_samples": len(train_dataset),
-        "validation_samples": len(validation_dataset),
-        "class_distribution": {
-            "normal": int((y_train == 0).sum()),
-            "abnormal": int((y_train == 1).sum()),
-        },
-        "validation_metrics": best_metrics,
-        "checkpoint": str(best_checkpoint),
+    test_results = {
+        "selected_experiment": experiment_name,
+        "hyperparameters": hyperparameters,
+        "best_epoch": best_result["best_epoch"],
+        "test_samples": len(test_dataset),
+        "test_metrics": test_metrics,
     }
 
-    metrics_file = experiment_dir / "metrics.json"
+    test_file = experiment_dir / "test_metrics.json"
 
-    with open(
-        metrics_file,
-        "w",
-        encoding="utf-8",
-    ) as file:
-
-        json.dump(
-            results,
-            file,
-            indent=4,
-            ensure_ascii=False,
-        )
-
-    print("\nEXPERIMENT COMPLETED")
-    print("------------------------------")
-    print(f"Best epoch: {best_epoch}")
-    print(
-        f"Balanced accuracy: "
-        f"{best_metrics['balanced_accuracy']:.4f}"
+    save_json(
+        test_results,
+        test_file,
     )
-    print(
-        f"Macro F1: "
-        f"{best_metrics['macro_f1']:.4f}"
-    )
-    print(
-        f"Abnormal recall: "
-        f"{best_metrics['abnormal_recall']:.4f}"
-    )
-    print(f"Checkpoint: {best_checkpoint}")
 
-    return results
+    confusion_file = (
+        experiment_dir / "test_confusion_matrix.png"
+    )
+
+    create_confusion_matrix_plot(
+        test_metrics["confusion_matrix"],
+        confusion_file,
+        f"Test - {experiment_name}",
+    )
+
+    # Ajouter les résultats Test au run MLflow sélectionné.
+    with mlflow.start_run(
+        run_id=best_result["run_id"]
+    ):
+
+        for metric_name, metric_value in test_metrics.items():
+
+            if metric_name != "confusion_matrix":
+
+                mlflow.log_metric(
+                    f"test_{metric_name}",
+                    float(metric_value),
+                )
+
+        mlflow.log_artifact(str(test_file))
+        mlflow.log_artifact(str(confusion_file))
+
+    return test_results
 
 
 # ============================================================
@@ -702,36 +1227,55 @@ def train_experiment(
 
 def main():
 
-    print("\n========== SENSOR ENCODER TRAINING ==========")
+    print("\n")
+    print("=" * 70)
+    print("SENSOR ENCODER - HYPERPARAMETER SEARCH")
+    print("=" * 70)
 
-    print(f"Device: {DEVICE}")
-    print(f"Train file: {TRAIN_FILE}")
-    print(f"Validation file: {VALIDATION_FILE}")
+    print(f"Device : {DEVICE}")
+    print(f"Train : {TRAIN_FILE}")
+    print(f"Validation : {VALIDATION_FILE}")
+    print(f"Test : {TEST_FILE}")
+    print(f"Output : {OUTPUT_DIR}")
+    print(f"MLflow : {MLFLOW_TRACKING_URI}")
+
+    print("\nSEARCH GRID")
+    print("------------------------------")
+
+    for key, values in SEARCH_GRID.items():
+        print(f"{key} : {values}")
+
+    print(
+        f"\nConfigurations par catégorie : "
+        f"{len(SEARCH_CONFIGS)}"
+    )
+
+    print(
+        f"Nombre total d'entraînements : "
+        f"{len(SEARCH_CONFIGS) * 2}"
+    )
 
     OUTPUT_DIR.mkdir(
         parents=True,
         exist_ok=True,
     )
 
+    configure_mlflow()
+
     # --------------------------------------------------------
-    # LOAD DATA
+    # LOAD TRAIN AND VALIDATION
     # --------------------------------------------------------
 
-    train_samples = load_pickle(
-        TRAIN_FILE
-    )
+    train_samples = load_pickle(TRAIN_FILE)
+    validation_samples = load_pickle(VALIDATION_FILE)
 
-    validation_samples = load_pickle(
-        VALIDATION_FILE
-    )
-
-    print("\nLOADED DATA")
+    print("\nDATASETS CHARGES")
     print("------------------------------")
-    print(f"Train total: {len(train_samples)}")
-    print(f"Validation:  {len(validation_samples)}")
+    print(f"Train total : {len(train_samples)}")
+    print(f"Validation : {len(validation_samples)}")
 
     # --------------------------------------------------------
-    # CHECK AUGMENTATION METADATA
+    # AUGMENTATION AUDIT
     # --------------------------------------------------------
 
     if not all(
@@ -739,8 +1283,8 @@ def main():
         for sample in train_samples
     ):
         raise ValueError(
-            "is_augmented is missing from at least one "
-            "training sample. Check train_augmented.pkl."
+            "is_augmented est absent d'au moins un échantillon "
+            "du train_augmented.pkl."
         )
 
     original_samples = [
@@ -755,23 +1299,23 @@ def main():
         if bool(sample["is_augmented"])
     ]
 
-    print("\nAUGMENTATION AUDIT")
+    print("\nAUDIT AUGMENTATION")
     print("------------------------------")
-    print(f"Original samples:  {len(original_samples)}")
-    print(f"Augmented samples: {len(augmented_samples)}")
+    print(f"Échantillons originaux : {len(original_samples)}")
+    print(f"Échantillons augmentés : {len(augmented_samples)}")
 
     if not original_samples:
         raise ValueError(
-            "No original training samples found."
+            "Aucun échantillon original trouvé."
         )
 
     if not augmented_samples:
         raise ValueError(
-            "No augmented training samples found."
+            "Aucun échantillon augmenté trouvé."
         )
 
     # --------------------------------------------------------
-    # VALIDATION IS PREPARED ONCE
+    # PREPARE VALIDATION
     # --------------------------------------------------------
 
     validation_tensors = prepare_dataset(
@@ -780,89 +1324,173 @@ def main():
     )
 
     # --------------------------------------------------------
-    # EXPERIMENT 1: ORIGINAL DATA ONLY
+    # SEARCH 1 : ORIGINAL ONLY
     # --------------------------------------------------------
 
-    original_results = train_experiment(
-        experiment_name="original_only",
+    best_simple = run_hyperparameter_search(
+        variant_name="simple_original_only",
         train_samples=original_samples,
         validation_tensors=validation_tensors,
     )
 
     # --------------------------------------------------------
-    # EXPERIMENT 2: ORIGINAL + AUGMENTED
+    # SEARCH 2 : ORIGINAL + AUGMENTED
     # --------------------------------------------------------
 
-    augmented_results = train_experiment(
-        experiment_name="original_plus_augmented",
+    best_augmented = run_hyperparameter_search(
+        variant_name="augmented_original_plus_augmented",
         train_samples=train_samples,
         validation_tensors=validation_tensors,
     )
 
-    # ========================================================
-    # COMPARISON
-    # ========================================================
+    # --------------------------------------------------------
+    # SAVE SELECTED MODELS
+    # --------------------------------------------------------
 
-    comparison = {
-        "original_only": original_results,
-        "original_plus_augmented": augmented_results,
+    selected_models = {
+        "best_simple": best_simple,
+        "best_augmented": best_augmented,
+    }
+
+    selected_file = (
+        OUTPUT_DIR / "selected_models.json"
+    )
+
+    save_json(
+        selected_models,
+        selected_file,
+    )
+
+    # --------------------------------------------------------
+    # LOAD TEST ONLY AFTER BOTH SELECTIONS
+    # --------------------------------------------------------
+
+    print("\n")
+    print("=" * 70)
+    print("SELECTION TERMINEE")
+    print("=" * 70)
+
+    print(f"Best Simple : {best_simple['experiment']}")
+    print(f"Best Augmented : {best_augmented['experiment']}")
+
+    print("\nChargement du jeu Test pour l'évaluation finale...")
+
+    test_samples = load_pickle(TEST_FILE)
+
+    test_tensors = prepare_dataset(
+        test_samples,
+        "TEST",
+    )
+
+    # --------------------------------------------------------
+    # FINAL TEST : SIMPLE
+    # --------------------------------------------------------
+
+    print("\n")
+    print("=" * 70)
+    print("TEST FINAL - BEST SIMPLE MODEL")
+    print("=" * 70)
+
+    simple_test = evaluate_best_experiment(
+        best_simple,
+        test_tensors,
+    )
+
+    # --------------------------------------------------------
+    # FINAL TEST : AUGMENTED
+    # --------------------------------------------------------
+
+    print("\n")
+    print("=" * 70)
+    print("TEST FINAL - BEST AUGMENTED MODEL")
+    print("=" * 70)
+
+    augmented_test = evaluate_best_experiment(
+        best_augmented,
+        test_tensors,
+    )
+
+    # --------------------------------------------------------
+    # FINAL COMPARISON
+    # --------------------------------------------------------
+
+    final_comparison = {
+        "best_simple": {
+            "selected_experiment": best_simple,
+            "test_results": simple_test,
+        },
+        "best_augmented": {
+            "selected_experiment": best_augmented,
+            "test_results": augmented_test,
+        },
     }
 
     comparison_file = (
-        OUTPUT_DIR / "experiment_comparison.json"
+        OUTPUT_DIR / "final_hyperparameter_comparison.json"
     )
 
-    with open(
+    save_json(
+        final_comparison,
         comparison_file,
-        "w",
-        encoding="utf-8",
-    ) as file:
+    )
 
-        json.dump(
-            comparison,
-            file,
-            indent=4,
-            ensure_ascii=False,
-        )
+    # Log final comparison in both selected MLflow runs.
+    for selected_result in (best_simple, best_augmented):
+
+        with mlflow.start_run(
+            run_id=selected_result["run_id"]
+        ):
+            mlflow.log_artifact(str(comparison_file))
+
+    # --------------------------------------------------------
+    # DISPLAY RESULTS
+    # --------------------------------------------------------
 
     print("\n")
-    print("=" * 60)
-    print("FINAL EXPERIMENT COMPARISON")
-    print("=" * 60)
+    print("=" * 70)
+    print("COMPARAISON FINALE DES DEUX MEILLEURS MODELES")
+    print("=" * 70)
 
-    for result in [
-        original_results,
-        augmented_results,
+    for name, selected_result, test_result in [
+        ("SIMPLE", best_simple, simple_test),
+        ("AUGMENTED", best_augmented, augmented_test),
     ]:
 
-        metrics = result["validation_metrics"]
+        metrics = test_result["test_metrics"]
 
-        print(f"\n{result['experiment']}")
+        print(f"\n{name}")
+        print(f"Experiment : {selected_result['experiment']}")
+        print(f"Hyperparameters : {selected_result['hyperparameters']}")
+        print(f"Best epoch : {selected_result['best_epoch']}")
 
         print(
-            f"  Balanced accuracy: "
+            f"Test Accuracy : "
+            f"{metrics['accuracy']:.4f}"
+        )
+
+        print(
+            f"Test Balanced Accuracy : "
             f"{metrics['balanced_accuracy']:.4f}"
         )
 
         print(
-            f"  Macro F1: "
+            f"Test Macro F1 : "
             f"{metrics['macro_f1']:.4f}"
         )
 
         print(
-            f"  Abnormal recall: "
+            f"Test Abnormal Recall : "
             f"{metrics['abnormal_recall']:.4f}"
         )
 
-        print(
-            f"  Validation loss: "
-            f"{metrics['loss']:.4f}"
-        )
-
-    print("\nComparison saved:")
+    print("\nFICHIERS RESULTATS")
+    print("------------------------------")
+    print(OUTPUT_DIR / "simple_original_only_search_results.json")
+    print(OUTPUT_DIR / "augmented_original_plus_augmented_search_results.json")
+    print(OUTPUT_DIR / "selected_models.json")
     print(comparison_file)
 
-    print("\nTRAINING FINISHED")
+    print("\nHYPERPARAMETER SEARCH FINISHED")
 
 
 if __name__ == "__main__":

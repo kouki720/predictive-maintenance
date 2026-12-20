@@ -1,0 +1,86 @@
+{
+    "best_simple": {
+        "experiment": "simple_original_only_trial_06",
+        "run_id": "7ed226de40e04093a4b93f9f6cfc46d3",
+        "variant": "simple_original_only",
+        "trial_number": 6,
+        "hyperparameters": {
+            "learning_rate": 0.0003,
+            "batch_size": 64,
+            "weight_decay": 0.0001
+        },
+        "best_epoch": 9,
+        "epochs_completed": 15,
+        "train_samples": 3007,
+        "validation_samples": 644,
+        "class_distribution": {
+            "normal": 2767,
+            "abnormal": 240
+        },
+        "class_weights": [
+            0.5433682799339294,
+            6.264583110809326
+        ],
+        "validation_metrics": {
+            "accuracy": 0.9968944099378882,
+            "balanced_accuracy": 0.962962962962963,
+            "macro_f1": 0.9799601692805576,
+            "abnormal_precision": 1.0,
+            "abnormal_recall": 0.9259259259259259,
+            "confusion_matrix": [
+                [
+                    617,
+                    0
+                ],
+                [
+                    2,
+                    25
+                ]
+            ],
+            "loss": 0.09797343824590955
+        },
+        "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\simple_original_only_trial_06\\best_model.pt"
+    },
+    "best_augmented": {
+        "experiment": "augmented_original_plus_augmented_trial_10",
+        "run_id": "9adb57ea7a4843e5aca4c18e908ba517",
+        "variant": "augmented_original_plus_augmented",
+        "trial_number": 10,
+        "hyperparameters": {
+            "learning_rate": 0.001,
+            "batch_size": 64,
+            "weight_decay": 0.0001
+        },
+        "best_epoch": 8,
+        "epochs_completed": 15,
+        "train_samples": 3487,
+        "validation_samples": 644,
+        "class_distribution": {
+            "normal": 2767,
+            "abnormal": 720
+        },
+        "class_weights": [
+            0.6301047801971436,
+            2.421527862548828
+        ],
+        "validation_metrics": {
+            "accuracy": 0.9813664596273292,
+            "balanced_accuracy": 0.9902755267423015,
+            "macro_f1": 0.9041809254575212,
+            "abnormal_precision": 0.6923076923076923,
+            "abnormal_recall": 1.0,
+            "confusion_matrix": [
+                [
+                    605,
+                    12
+                ],
+                [
+                    0,
+                    27
+                ]
+            ],
+            "loss": 0.041821289167996864
+        },
+        "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder\\augmented_original_plus_augmented_trial_10\\best_model.pt"
+    }
+}

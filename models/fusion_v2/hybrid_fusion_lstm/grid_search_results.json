@@ -1,0 +1,199 @@
+{
+    "architecture": "lstm",
+    "fusion_strategy": "HybridFusion",
+    "parent_run_id": "fe2bdb7137784517a577a2f103e573ea",
+    "sensor_encoder_run_id": "7564328f6f3f429f8180600885f56a06",
+    "number_of_trials": 4,
+    "best_trial_number": 1,
+    "best_result": {
+        "architecture": "lstm",
+        "fusion_strategy": "HybridFusion",
+        "best_trial_number": 1,
+        "best_mlflow_run_id": "ae8ea8d08e6744faade9f5b3d6e9fe80",
+        "parent_mlflow_run_id": "fe2bdb7137784517a577a2f103e573ea",
+        "sensor_encoder_run_id": "7564328f6f3f429f8180600885f56a06",
+        "best_epoch": 2,
+        "selection_criterion": [
+            "validation_f1_class_1",
+            "validation_balanced_accuracy"
+        ],
+        "best_validation_metrics": {
+            "loss": 0.012595056891672729,
+            "accuracy": 0.9984472049689441,
+            "balanced_accuracy": 0.9814814814814814,
+            "precision_class_1": 1.0,
+            "recall_class_1": 0.9629629629629629,
+            "f1_class_1": 0.9811320754716981,
+            "tn": 617,
+            "fp": 0,
+            "fn": 1,
+            "tp": 26,
+            "confusion_matrix": [
+                [
+                    617,
+                    0
+                ],
+                [
+                    1,
+                    26
+                ]
+            ]
+        },
+        "hyperparameters": {
+            "learning_rate": 0.0001,
+            "batch_size": 32,
+            "weight_decay": 0.0001
+        },
+        "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\hybrid_fusion_lstm\\best_model.pt"
+    },
+    "trials": [
+        {
+            "trial_number": 1,
+            "run_id": "ae8ea8d08e6744faade9f5b3d6e9fe80",
+            "best_epoch": 2,
+            "best_score": [
+                0.9811320754716981,
+                0.9814814814814814
+            ],
+            "best_metrics": {
+                "loss": 0.012595056891672729,
+                "accuracy": 0.9984472049689441,
+                "balanced_accuracy": 0.9814814814814814,
+                "precision_class_1": 1.0,
+                "recall_class_1": 0.9629629629629629,
+                "f1_class_1": 0.9811320754716981,
+                "tn": 617,
+                "fp": 0,
+                "fn": 1,
+                "tp": 26,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        1,
+                        26
+                    ]
+                ]
+            },
+            "hyperparameters": {
+                "learning_rate": 0.0001,
+                "batch_size": 32,
+                "weight_decay": 0.0001
+            },
+            "checkpoint_path": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\hybrid_fusion_lstm\\trials\\trial_01\\best_model.pt"
+        },
+        {
+            "trial_number": 2,
+            "run_id": "863d5e101cb54219b7653c59d88bc526",
+            "best_epoch": 2,
+            "best_score": [
+                0.9811320754716981,
+                0.9814814814814814
+            ],
+            "best_metrics": {
+                "loss": 0.012595272790756284,
+                "accuracy": 0.9984472049689441,
+                "balanced_accuracy": 0.9814814814814814,
+                "precision_class_1": 1.0,
+                "recall_class_1": 0.9629629629629629,
+                "f1_class_1": 0.9811320754716981,
+                "tn": 617,
+                "fp": 0,
+                "fn": 1,
+                "tp": 26,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        1,
+                        26
+                    ]
+                ]
+            },
+            "hyperparameters": {
+                "learning_rate": 0.0001,
+                "batch_size": 32,
+                "weight_decay": 0.001
+            },
+            "checkpoint_path": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\hybrid_fusion_lstm\\trials\\trial_02\\best_model.pt"
+        },
+        {
+            "trial_number": 3,
+            "run_id": "10b49744ca394ec7aece3694ce470644",
+            "best_epoch": 1,
+            "best_score": [
+                0.9615384615384615,
+                0.962962962962963
+            ],
+            "best_metrics": {
+                "loss": 0.01669769004126143,
+                "accuracy": 0.9968944099378882,
+                "balanced_accuracy": 0.962962962962963,
+                "precision_class_1": 1.0,
+                "recall_class_1": 0.9259259259259259,
+                "f1_class_1": 0.9615384615384615,
+                "tn": 617,
+                "fp": 0,
+                "fn": 2,
+                "tp": 25,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        2,
+                        25
+                    ]
+                ]
+            },
+            "hyperparameters": {
+                "learning_rate": 0.0001,
+                "batch_size": 64,
+                "weight_decay": 0.0001
+            },
+            "checkpoint_path": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\hybrid_fusion_lstm\\trials\\trial_03\\best_model.pt"
+        },
+        {
+            "trial_number": 4,
+            "run_id": "675bef8afbab4ec98f062308435d755e",
+            "best_epoch": 1,
+            "best_score": [
+                0.9615384615384615,
+                0.962962962962963
+            ],
+            "best_metrics": {
+                "loss": 0.016697902868715874,
+                "accuracy": 0.9968944099378882,
+                "balanced_accuracy": 0.962962962962963,
+                "precision_class_1": 1.0,
+                "recall_class_1": 0.9259259259259259,
+                "f1_class_1": 0.9615384615384615,
+                "tn": 617,
+                "fp": 0,
+                "fn": 2,
+                "tp": 25,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        2,
+                        25
+                    ]
+                ]
+            },
+            "hyperparameters": {
+                "learning_rate": 0.0001,
+                "batch_size": 64,
+                "weight_decay": 0.001
+            },
+            "checkpoint_path": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\hybrid_fusion_lstm\\trials\\trial_04\\best_model.pt"
+        }
+    ]
+}

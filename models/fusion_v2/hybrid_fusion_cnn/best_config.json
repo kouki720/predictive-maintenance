@@ -1,0 +1,41 @@
+{
+    "architecture": "cnn",
+    "fusion_strategy": "HybridFusion",
+    "best_trial_number": 1,
+    "best_mlflow_run_id": "c8222a51acd94562bd50efb1f15f95af",
+    "parent_mlflow_run_id": "4f8bde228e45432aa468c9c88d9dad8b",
+    "sensor_encoder_run_id": "d2ead7cc309c43e58a365aec6458e5d3",
+    "best_epoch": 3,
+    "selection_criterion": [
+        "validation_f1_class_1",
+        "validation_balanced_accuracy"
+    ],
+    "best_validation_metrics": {
+        "loss": 0.025994237839180676,
+        "accuracy": 0.9953416149068323,
+        "balanced_accuracy": 0.9444444444444444,
+        "precision_class_1": 1.0,
+        "recall_class_1": 0.8888888888888888,
+        "f1_class_1": 0.9411764705882353,
+        "tn": 617,
+        "fp": 0,
+        "fn": 3,
+        "tp": 24,
+        "confusion_matrix": [
+            [
+                617,
+                0
+            ],
+            [
+                3,
+                24
+            ]
+        ]
+    },
+    "hyperparameters": {
+        "learning_rate": 0.0001,
+        "batch_size": 32,
+        "weight_decay": 0.0001
+    },
+    "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\hybrid_fusion_cnn\\best_model.pt"
+}

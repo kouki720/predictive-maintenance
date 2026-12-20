@@ -1,0 +1,548 @@
+{
+    "architecture": "Bidirectional_LSTM",
+    "variant": "simple_original_only",
+    "number_of_trials": 10,
+    "selection_metric": "validation_balanced_accuracy",
+    "tie_breaker": "validation_loss",
+    "best_result": {
+        "experiment": "simple_original_only_trial_07",
+        "run_id": "d490c8d9ebce4b69956e536679e7729b",
+        "architecture": "Bidirectional_LSTM",
+        "lstm_config": {
+            "hidden_size": 64,
+            "num_layers": 2,
+            "bidirectional": true,
+            "dropout": 0.2
+        },
+        "variant": "simple_original_only",
+        "trial_number": 7,
+        "hyperparameters": {
+            "learning_rate": 0.0005,
+            "batch_size": 32,
+            "weight_decay": 0.0001
+        },
+        "best_epoch": 14,
+        "epochs_completed": 15,
+        "train_samples": 3007,
+        "validation_samples": 644,
+        "class_distribution": {
+            "normal": 2767,
+            "abnormal": 240
+        },
+        "class_weights": [
+            0.5433682799339294,
+            6.264583110809326
+        ],
+        "validation_metrics": {
+            "accuracy": 0.9968944099378882,
+            "balanced_accuracy": 0.962962962962963,
+            "macro_f1": 0.9799601692805576,
+            "abnormal_precision": 1.0,
+            "abnormal_recall": 0.9259259259259259,
+            "confusion_matrix": [
+                [
+                    617,
+                    0
+                ],
+                [
+                    2,
+                    25
+                ]
+            ],
+            "loss": 0.017256373509920857
+        },
+        "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder_lstm\\simple_original_only_trial_07\\best_model.pt"
+    },
+    "all_results": [
+        {
+            "experiment": "simple_original_only_trial_01",
+            "run_id": "e934a85f30af40cdbd052fc61777cd25",
+            "architecture": "Bidirectional_LSTM",
+            "lstm_config": {
+                "hidden_size": 64,
+                "num_layers": 2,
+                "bidirectional": true,
+                "dropout": 0.2
+            },
+            "variant": "simple_original_only",
+            "trial_number": 1,
+            "hyperparameters": {
+                "learning_rate": 5e-05,
+                "batch_size": 32,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 13,
+            "epochs_completed": 15,
+            "train_samples": 3007,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 240
+            },
+            "class_weights": [
+                0.5433682799339294,
+                6.264583110809326
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9968944099378882,
+                "balanced_accuracy": 0.962962962962963,
+                "macro_f1": 0.9799601692805576,
+                "abnormal_precision": 1.0,
+                "abnormal_recall": 0.9259259259259259,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        2,
+                        25
+                    ]
+                ],
+                "loss": 0.028833099003152354
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder_lstm\\simple_original_only_trial_01\\best_model.pt"
+        },
+        {
+            "experiment": "simple_original_only_trial_02",
+            "run_id": "e6c81464968c4e9689bc34caf7b9de05",
+            "architecture": "Bidirectional_LSTM",
+            "lstm_config": {
+                "hidden_size": 64,
+                "num_layers": 2,
+                "bidirectional": true,
+                "dropout": 0.2
+            },
+            "variant": "simple_original_only",
+            "trial_number": 2,
+            "hyperparameters": {
+                "learning_rate": 5e-05,
+                "batch_size": 64,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 14,
+            "epochs_completed": 15,
+            "train_samples": 3007,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 240
+            },
+            "class_weights": [
+                0.5433682799339294,
+                6.264583110809326
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9968944099378882,
+                "balanced_accuracy": 0.962962962962963,
+                "macro_f1": 0.9799601692805576,
+                "abnormal_precision": 1.0,
+                "abnormal_recall": 0.9259259259259259,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        2,
+                        25
+                    ]
+                ],
+                "loss": 0.043716191103022474
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder_lstm\\simple_original_only_trial_02\\best_model.pt"
+        },
+        {
+            "experiment": "simple_original_only_trial_03",
+            "run_id": "70929473948e47bf9afa039903513cd4",
+            "architecture": "Bidirectional_LSTM",
+            "lstm_config": {
+                "hidden_size": 64,
+                "num_layers": 2,
+                "bidirectional": true,
+                "dropout": 0.2
+            },
+            "variant": "simple_original_only",
+            "trial_number": 3,
+            "hyperparameters": {
+                "learning_rate": 0.0001,
+                "batch_size": 32,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 8,
+            "epochs_completed": 15,
+            "train_samples": 3007,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 240
+            },
+            "class_weights": [
+                0.5433682799339294,
+                6.264583110809326
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9968944099378882,
+                "balanced_accuracy": 0.962962962962963,
+                "macro_f1": 0.9799601692805576,
+                "abnormal_precision": 1.0,
+                "abnormal_recall": 0.9259259259259259,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        2,
+                        25
+                    ]
+                ],
+                "loss": 0.02664638671196812
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder_lstm\\simple_original_only_trial_03\\best_model.pt"
+        },
+        {
+            "experiment": "simple_original_only_trial_04",
+            "run_id": "ffec4f8c228f40158b9ad17377713538",
+            "architecture": "Bidirectional_LSTM",
+            "lstm_config": {
+                "hidden_size": 64,
+                "num_layers": 2,
+                "bidirectional": true,
+                "dropout": 0.2
+            },
+            "variant": "simple_original_only",
+            "trial_number": 4,
+            "hyperparameters": {
+                "learning_rate": 0.0001,
+                "batch_size": 64,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 9,
+            "epochs_completed": 15,
+            "train_samples": 3007,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 240
+            },
+            "class_weights": [
+                0.5433682799339294,
+                6.264583110809326
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9968944099378882,
+                "balanced_accuracy": 0.962962962962963,
+                "macro_f1": 0.9799601692805576,
+                "abnormal_precision": 1.0,
+                "abnormal_recall": 0.9259259259259259,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        2,
+                        25
+                    ]
+                ],
+                "loss": 0.04141340049718339
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder_lstm\\simple_original_only_trial_04\\best_model.pt"
+        },
+        {
+            "experiment": "simple_original_only_trial_05",
+            "run_id": "95707e5187ac495ba2aeaab2b96aeaa2",
+            "architecture": "Bidirectional_LSTM",
+            "lstm_config": {
+                "hidden_size": 64,
+                "num_layers": 2,
+                "bidirectional": true,
+                "dropout": 0.2
+            },
+            "variant": "simple_original_only",
+            "trial_number": 5,
+            "hyperparameters": {
+                "learning_rate": 0.0003,
+                "batch_size": 32,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 14,
+            "epochs_completed": 15,
+            "train_samples": 3007,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 240
+            },
+            "class_weights": [
+                0.5433682799339294,
+                6.264583110809326
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9968944099378882,
+                "balanced_accuracy": 0.962962962962963,
+                "macro_f1": 0.9799601692805576,
+                "abnormal_precision": 1.0,
+                "abnormal_recall": 0.9259259259259259,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        2,
+                        25
+                    ]
+                ],
+                "loss": 0.023000558169944767
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder_lstm\\simple_original_only_trial_05\\best_model.pt"
+        },
+        {
+            "experiment": "simple_original_only_trial_06",
+            "run_id": "3823b43c1828449ab7a3a26b191cb9aa",
+            "architecture": "Bidirectional_LSTM",
+            "lstm_config": {
+                "hidden_size": 64,
+                "num_layers": 2,
+                "bidirectional": true,
+                "dropout": 0.2
+            },
+            "variant": "simple_original_only",
+            "trial_number": 6,
+            "hyperparameters": {
+                "learning_rate": 0.0003,
+                "batch_size": 64,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 14,
+            "epochs_completed": 15,
+            "train_samples": 3007,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 240
+            },
+            "class_weights": [
+                0.5433682799339294,
+                6.264583110809326
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9968944099378882,
+                "balanced_accuracy": 0.962962962962963,
+                "macro_f1": 0.9799601692805576,
+                "abnormal_precision": 1.0,
+                "abnormal_recall": 0.9259259259259259,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        2,
+                        25
+                    ]
+                ],
+                "loss": 0.03211757324936782
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder_lstm\\simple_original_only_trial_06\\best_model.pt"
+        },
+        {
+            "experiment": "simple_original_only_trial_07",
+            "run_id": "d490c8d9ebce4b69956e536679e7729b",
+            "architecture": "Bidirectional_LSTM",
+            "lstm_config": {
+                "hidden_size": 64,
+                "num_layers": 2,
+                "bidirectional": true,
+                "dropout": 0.2
+            },
+            "variant": "simple_original_only",
+            "trial_number": 7,
+            "hyperparameters": {
+                "learning_rate": 0.0005,
+                "batch_size": 32,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 14,
+            "epochs_completed": 15,
+            "train_samples": 3007,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 240
+            },
+            "class_weights": [
+                0.5433682799339294,
+                6.264583110809326
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9968944099378882,
+                "balanced_accuracy": 0.962962962962963,
+                "macro_f1": 0.9799601692805576,
+                "abnormal_precision": 1.0,
+                "abnormal_recall": 0.9259259259259259,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        2,
+                        25
+                    ]
+                ],
+                "loss": 0.017256373509920857
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder_lstm\\simple_original_only_trial_07\\best_model.pt"
+        },
+        {
+            "experiment": "simple_original_only_trial_08",
+            "run_id": "fb19e8f6e11b461c82bcc5beb89445bd",
+            "architecture": "Bidirectional_LSTM",
+            "lstm_config": {
+                "hidden_size": 64,
+                "num_layers": 2,
+                "bidirectional": true,
+                "dropout": 0.2
+            },
+            "variant": "simple_original_only",
+            "trial_number": 8,
+            "hyperparameters": {
+                "learning_rate": 0.0005,
+                "batch_size": 64,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 15,
+            "epochs_completed": 15,
+            "train_samples": 3007,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 240
+            },
+            "class_weights": [
+                0.5433682799339294,
+                6.264583110809326
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9968944099378882,
+                "balanced_accuracy": 0.962962962962963,
+                "macro_f1": 0.9799601692805576,
+                "abnormal_precision": 1.0,
+                "abnormal_recall": 0.9259259259259259,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        2,
+                        25
+                    ]
+                ],
+                "loss": 0.026903410935492447
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder_lstm\\simple_original_only_trial_08\\best_model.pt"
+        },
+        {
+            "experiment": "simple_original_only_trial_09",
+            "run_id": "71722bd1391d49ffac8b48aa7962526f",
+            "architecture": "Bidirectional_LSTM",
+            "lstm_config": {
+                "hidden_size": 64,
+                "num_layers": 2,
+                "bidirectional": true,
+                "dropout": 0.2
+            },
+            "variant": "simple_original_only",
+            "trial_number": 9,
+            "hyperparameters": {
+                "learning_rate": 0.001,
+                "batch_size": 32,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 11,
+            "epochs_completed": 15,
+            "train_samples": 3007,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 240
+            },
+            "class_weights": [
+                0.5433682799339294,
+                6.264583110809326
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9968944099378882,
+                "balanced_accuracy": 0.962962962962963,
+                "macro_f1": 0.9799601692805576,
+                "abnormal_precision": 1.0,
+                "abnormal_recall": 0.9259259259259259,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        2,
+                        25
+                    ]
+                ],
+                "loss": 0.022253733554924403
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder_lstm\\simple_original_only_trial_09\\best_model.pt"
+        },
+        {
+            "experiment": "simple_original_only_trial_10",
+            "run_id": "00e31360b87348d7854d0bac73240174",
+            "architecture": "Bidirectional_LSTM",
+            "lstm_config": {
+                "hidden_size": 64,
+                "num_layers": 2,
+                "bidirectional": true,
+                "dropout": 0.2
+            },
+            "variant": "simple_original_only",
+            "trial_number": 10,
+            "hyperparameters": {
+                "learning_rate": 0.001,
+                "batch_size": 64,
+                "weight_decay": 0.0001
+            },
+            "best_epoch": 7,
+            "epochs_completed": 15,
+            "train_samples": 3007,
+            "validation_samples": 644,
+            "class_distribution": {
+                "normal": 2767,
+                "abnormal": 240
+            },
+            "class_weights": [
+                0.5433682799339294,
+                6.264583110809326
+            ],
+            "validation_metrics": {
+                "accuracy": 0.9968944099378882,
+                "balanced_accuracy": 0.962962962962963,
+                "macro_f1": 0.9799601692805576,
+                "abnormal_precision": 1.0,
+                "abnormal_recall": 0.9259259259259259,
+                "confusion_matrix": [
+                    [
+                        617,
+                        0
+                    ],
+                    [
+                        2,
+                        25
+                    ]
+                ],
+                "loss": 0.02341568611941144
+            },
+            "checkpoint": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\sensor_encoder_lstm\\simple_original_only_trial_10\\best_model.pt"
+        }
+    ]
+}

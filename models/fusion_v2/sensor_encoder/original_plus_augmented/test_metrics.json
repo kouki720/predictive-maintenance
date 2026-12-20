@@ -1,0 +1,23 @@
+{
+    "selected_experiment": "original_plus_augmented",
+    "best_epoch": 8,
+    "test_samples": 646,
+    "test_metrics": {
+        "accuracy": 0.9969040247678018,
+        "balanced_accuracy": 0.9658742736397253,
+        "macro_f1": 0.9658742736397253,
+        "abnormal_precision": 0.9333333333333333,
+        "abnormal_recall": 0.9333333333333333,
+        "confusion_matrix": [
+            [
+                630,
+                1
+            ],
+            [
+                1,
+                14
+            ]
+        ],
+        "loss": 0.022129979892489687
+    }
+}

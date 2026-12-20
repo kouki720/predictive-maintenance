@@ -1,0 +1,66 @@
+[
+    {
+        "trial_number": 1,
+        "run_id": "c2356c3bcbab422c95de5443c99e7985",
+        "best_epoch": 1,
+        "best_f1_class_1": 0.8979591836734693,
+        "best_balanced_accuracy": 0.9074074074074074,
+        "checkpoint_path": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\simple_fusion_cnn\\trials\\trial_01\\best_model.pt",
+        "hyperparameters": {
+            "learning_rate": 0.0001,
+            "batch_size": 32,
+            "weight_decay": 0.0001,
+            "optimizer": "AdamW",
+            "loss": "CrossEntropyLoss",
+            "seed": 42
+        }
+    },
+    {
+        "trial_number": 2,
+        "run_id": "77bcc83fb9cd4db0bf7206f84366ca07",
+        "best_epoch": 1,
+        "best_f1_class_1": 0.92,
+        "best_balanced_accuracy": 0.9259259259259259,
+        "checkpoint_path": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\simple_fusion_cnn\\trials\\trial_02\\best_model.pt",
+        "hyperparameters": {
+            "learning_rate": 0.0001,
+            "batch_size": 32,
+            "weight_decay": 0.001,
+            "optimizer": "AdamW",
+            "loss": "CrossEntropyLoss",
+            "seed": 42
+        }
+    },
+    {
+        "trial_number": 3,
+        "run_id": "7e8076e2ba9843d0a1145bab1a0a653b",
+        "best_epoch": 1,
+        "best_f1_class_1": 0.92,
+        "best_balanced_accuracy": 0.9259259259259259,
+        "checkpoint_path": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\simple_fusion_cnn\\trials\\trial_03\\best_model.pt",
+        "hyperparameters": {
+            "learning_rate": 0.0001,
+            "batch_size": 64,
+            "weight_decay": 0.0001,
+            "optimizer": "AdamW",
+            "loss": "CrossEntropyLoss",
+            "seed": 42
+        }
+    },
+    {
+        "trial_number": 4,
+        "run_id": "f2df8fcc5f48441f8476f79ecf0738c8",
+        "best_epoch": 1,
+        "best_f1_class_1": 0.92,
+        "best_balanced_accuracy": 0.9259259259259259,
+        "checkpoint_path": "C:\\Users\\iadhg\\Downloads\\predictive-maintenance\\models\\fusion_v2\\simple_fusion_cnn\\trials\\trial_04\\best_model.pt",
+        "hyperparameters": {
+            "learning_rate": 0.0001,
+            "batch_size": 64,
+            "weight_decay": 0.001,
+            "optimizer": "AdamW",
+            "loss": "CrossEntropyLoss",
+            "seed": 42
+        }
+    }
+]
