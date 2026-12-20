@@ -66,13 +66,13 @@ jobs:
       - name: Validate DVC pipeline structure
         run: dvc dag
 
-      # 8. Discover tests
+      # 8. Discover project tests only
       - name: Collect Pytest tests
-        run: python -m pytest --collect-only -q
+        run: python -m pytest tests/ --collect-only -q
 
-      # 9. Execute unit tests
+      # 9. Execute project tests only
       - name: Run Pytest
-        run: python -m pytest -v -ra --tb=short
+        run: python -m pytest tests/ -v -ra --tb=short
 
       # 10. CI success
       - name: CI completed
