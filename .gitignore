@@ -101,3 +101,12 @@ models/**/*.png
 
 # Ignore generated predictions
 models/**/test_runs/**/test_predictions.csv
+
+# Ignore all validation and test execution runs
+models/**/validation_runs/
+models/**/test_runs/
+
+# Ignore accidental command-output files
+--others --exclude-standard
+-files --others --exclude-standard
+how tache-4 --no-patch
