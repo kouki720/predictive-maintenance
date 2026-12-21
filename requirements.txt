@@ -34,3 +34,4 @@ cryptography==43.0.3
 mlflow
 prefect
 torch
+scipy

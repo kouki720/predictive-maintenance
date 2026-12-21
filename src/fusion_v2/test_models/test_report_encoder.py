@@ -1,12 +1,19 @@
-
 from pathlib import Path
+import json
 import pickle
 
-import numpy as np
-import torch
-
 import mlflow
+import numpy as np
+import pandas as pd
+import torch
+import torch.nn as nn
+
 from mlflow.tracking import MlflowClient
+from torch.utils.data import DataLoader, TensorDataset
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 
 from sklearn.metrics import (
     accuracy_score,
@@ -15,567 +22,968 @@ from sklearn.metrics import (
     recall_score,
     f1_score,
     confusion_matrix,
+    classification_report,
     roc_auc_score,
     average_precision_score,
+    roc_curve,
+    precision_recall_curve,
 )
 
-from src.common.config_loader import get_path, get_value
-from src.fusion_v2.embeddings.report_encoder import ReportEncoder
+from src.common.config_loader import get_path
+
+from src.fusion_v2.embeddings.sensor_encoder import (
+    SensorEncoder as StandardSensorEncoder
+)
+
+from src.fusion_v2.embeddings.sensor_encoder_lstm import (
+    SensorEncoder as LSTMSensorEncoder
+)
 
 
 # ============================================================
 # CONFIGURATION
 # ============================================================
 
+TRACKING_URI = (
+    "sqlite:///C:/Users/iadhg/Downloads/"
+    "predictive-maintenance/mlflow.db"
+)
+
+EXPERIMENTS = {
+    "FusionV2_SensorOnly": {
+        "id": "2",
+        "architecture": "SensorEncoder"
+    },
+    "FusionV2_SensorOnly_LSTM": {
+        "id": "3",
+        "architecture": "Bidirectional_LSTM"
+    }
+}
+
+N_RUNS = 10
+BATCH_SIZE = 64
+
 TEST_FILE = Path(
     get_path("fusion_v2.datasets.test")
 )
 
 MODEL_DIR = Path(
-    get_path("fusion_v2.models.report_only")
+    get_path("fusion_v2.models.sensor_only")
 )
 
-CHECKPOINT_FILE = MODEL_DIR / "best_model.pt"
-
-TRACKING_URI = get_value("mlflow.tracking_uri")
+OUTPUT_DIR = MODEL_DIR / "test_runs"
 
 DEVICE = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
 )
-
-BATCH_SIZE = 64
 
 
 # ============================================================
 # LOAD TEST DATASET
 # ============================================================
 
-def load_test_dataset(path):
+def load_test_dataset():
 
-    if not path.exists():
-        raise FileNotFoundError(
-            f"Test dataset not found: {path}"
-        )
+    with open(TEST_FILE, "rb") as f:
+        samples = pickle.load(f)
 
-    with open(path, "rb") as file:
-        dataset = pickle.load(file)
-
-    if not isinstance(dataset, list) or not dataset:
+    if not isinstance(samples, list) or not samples:
         raise ValueError(
-            f"Invalid or empty dataset: {path}"
+            "Dataset de test vide ou invalide."
         )
 
-    required_fields = {
-        "report_text",
-        "report_mask",
-        "target",
-    }
-
-    for index, sample in enumerate(dataset):
-
-        if not isinstance(sample, dict):
-            raise TypeError(
-                f"Invalid sample at index {index}"
-            )
-
-        missing = required_fields - set(sample.keys())
-
-        if missing:
-            raise KeyError(
-                f"Sample {index} missing fields: {missing}"
-            )
-
-        target = int(sample["target"])
-        mask = int(sample["report_mask"])
-
-        if target not in (0, 1):
-            raise ValueError(
-                f"Invalid target at sample {index}: {target}"
-            )
-
-        if mask not in (0, 1):
-            raise ValueError(
-                f"Invalid report_mask at sample {index}: {mask}"
-            )
-
-    print("\n========== TEST DATASET ==========")
-    print("Dataset:", path)
-    print("Samples loaded:", len(dataset))
-    print(
-        "Class distribution:",
-        np.bincount(
-            [int(sample["target"]) for sample in dataset],
-            minlength=2
-        ).tolist()
-    )
-    print("=================================")
-
-    return dataset
-
-
-# ============================================================
-# EMBEDDING EXTRACTION
-# ============================================================
-
-def extract_embeddings(dataset, encoder):
-
-    texts = []
+    values = []
     masks = []
     targets = []
 
-    for sample in dataset:
+    for index, sample in enumerate(samples):
 
-        text = sample["report_text"]
-
-        if text is None:
-            text = ""
-
-        if not isinstance(text, str):
-            text = str(text)
-
-        texts.append(text)
-        masks.append(int(sample["report_mask"]))
-        targets.append(int(sample["target"]))
-
-    # --------------------------------------------------------
-    # CACHE UNIQUE TEXT / MASK COMBINATIONS
-    # --------------------------------------------------------
-
-    unique_items = []
-    cache_indices = {}
-    sample_indices = []
-
-    for text, mask in zip(texts, masks):
-
-        key = (mask, text)
-
-        if key not in cache_indices:
-
-            cache_indices[key] = len(unique_items)
-            unique_items.append(key)
-
-        sample_indices.append(cache_indices[key])
-
-    print(
-        "Unique report/mask combinations:",
-        len(unique_items)
-    )
-
-    unique_texts = [
-        item[1] for item in unique_items
-    ]
-
-    unique_masks = [
-        item[0] for item in unique_items
-    ]
-
-    # --------------------------------------------------------
-    # ENCODE UNIQUE REPORTS
-    # --------------------------------------------------------
-
-    embeddings = encoder.encode_batch(
-        texts=unique_texts,
-        report_masks=unique_masks,
-    )
-
-    if isinstance(embeddings, torch.Tensor):
-        embeddings = embeddings.detach().cpu().numpy()
-
-    embeddings = np.asarray(
-        embeddings,
-        dtype=np.float32,
-    )
-
-    expected_shape = (
-        len(unique_items),
-        encoder.embedding_dim,
-    )
-
-    if embeddings.shape != expected_shape:
-        raise ValueError(
-            f"Invalid unique embeddings shape: "
-            f"{embeddings.shape}, expected {expected_shape}"
+        required = (
+            "sensor_values",
+            "feature_mask",
+            "target"
         )
 
-    # --------------------------------------------------------
-    # RESTORE ORIGINAL SAMPLE ORDER
-    # --------------------------------------------------------
+        if not all(key in sample for key in required):
+            raise ValueError(
+                f"Échantillon invalide : {index}"
+            )
 
-    X = embeddings[
-        np.asarray(sample_indices, dtype=np.int64)
-    ]
-
-    y = np.asarray(
-        targets,
-        dtype=np.int64,
-    )
-
-    if X.shape != (
-        len(dataset),
-        encoder.embedding_dim,
-    ):
-        raise ValueError(
-            f"Invalid final embedding shape: {X.shape}"
+        sensor_values = np.asarray(
+            sample["sensor_values"],
+            dtype=np.float32
         )
 
-    print("Embeddings shape:", X.shape)
-    print("Labels shape:", y.shape)
+        feature_mask = np.asarray(
+            sample["feature_mask"],
+            dtype=np.float32
+        )
 
-    return X, y
+        target = int(sample["target"])
+
+        if sensor_values.shape != (24, 20):
+            raise ValueError(
+                f"sensor_values invalide à {index}: "
+                f"{sensor_values.shape}"
+            )
+
+        if feature_mask.shape != (24, 20):
+            raise ValueError(
+                f"feature_mask invalide à {index}: "
+                f"{feature_mask.shape}"
+            )
+
+        if target not in (0, 1):
+            raise ValueError(
+                f"Target invalide à {index}: {target}"
+            )
+
+        values.append(sensor_values)
+        masks.append(feature_mask)
+        targets.append(target)
+
+    values = torch.tensor(
+        np.asarray(values),
+        dtype=torch.float32
+    )
+
+    masks = torch.tensor(
+        np.asarray(masks),
+        dtype=torch.float32
+    )
+
+    targets = torch.tensor(
+        np.asarray(targets),
+        dtype=torch.long
+    )
+
+    print("\n=============== TEST DATASET ===============")
+    print(f"Samples : {len(targets)}")
+    print(f"Values  : {tuple(values.shape)}")
+    print(f"Masks   : {tuple(masks.shape)}")
+    print(f"Classes : {torch.bincount(targets).tolist()}")
+    print("============================================")
+
+    dataset = TensorDataset(
+        values,
+        masks,
+        targets
+    )
+
+    return DataLoader(
+        dataset,
+        batch_size=BATCH_SIZE,
+        shuffle=False
+    )
 
 
 # ============================================================
-# METRICS
+# GET LATEST MLFLOW RUNS
 # ============================================================
 
-def calculate_metrics(y_true, probabilities):
+def get_latest_runs(client, experiment_id):
 
-    predictions = np.argmax(
-        probabilities,
-        axis=1,
+    runs = client.search_runs(
+        experiment_ids=[experiment_id],
+        filter_string="attributes.status = 'FINISHED'",
+        order_by=["attributes.start_time DESC"],
+        max_results=N_RUNS
     )
 
-    tn, fp, fn, tp = confusion_matrix(
+    if len(runs) != N_RUNS:
+        raise RuntimeError(
+            f"Expérience {experiment_id}: "
+            f"{len(runs)} runs FINISHED trouvés. "
+            f"{N_RUNS} attendus."
+        )
+
+    return runs
+
+
+# ============================================================
+# FIND BEST MODEL CHECKPOINT IN MLFLOW
+# ============================================================
+
+def find_checkpoint(client, run_id):
+
+    def search_artifacts(path=""):
+
+        artifacts = client.list_artifacts(
+            run_id,
+            path
+        )
+
+        for artifact in artifacts:
+
+            if artifact.is_dir:
+
+                result = search_artifacts(
+                    artifact.path
+                )
+
+                if result is not None:
+                    return result
+
+            elif Path(artifact.path).name == "best_model.pt":
+
+                return artifact.path
+
+        return None
+
+    artifact_path = search_artifacts()
+
+    if artifact_path is None:
+        raise FileNotFoundError(
+            f"best_model.pt introuvable : {run_id}"
+        )
+
+    local_path = client.download_artifacts(
+        run_id,
+        artifact_path
+    )
+
+    return Path(local_path)
+
+
+# ============================================================
+# BUILD MODEL
+# ============================================================
+
+def build_model(checkpoint, architecture):
+
+    n_features = int(checkpoint["n_features"])
+    embedding_dim = int(checkpoint["embedding_dim"])
+    n_classes = int(checkpoint["n_classes"])
+
+    if architecture == "SensorEncoder":
+
+        model = StandardSensorEncoder(
+            n_features=n_features,
+            embedding_dim=embedding_dim,
+            n_classes=n_classes
+        )
+
+    elif architecture == "Bidirectional_LSTM":
+
+        model = LSTMSensorEncoder(
+            n_features=n_features,
+            embedding_dim=embedding_dim,
+            n_classes=n_classes,
+            hidden_size=int(checkpoint["hidden_size"]),
+            num_layers=int(checkpoint["num_layers"]),
+            dropout=float(checkpoint["dropout"])
+        )
+
+    else:
+        raise ValueError(
+            f"Architecture inconnue : {architecture}"
+        )
+
+    model.load_state_dict(
+        checkpoint["model_state_dict"]
+    )
+
+    model.to(DEVICE)
+    model.eval()
+
+    return model
+
+
+# ============================================================
+# CALCULATE METRICS
+# ============================================================
+
+def calculate_metrics(y_true, y_pred, y_prob, average_loss):
+
+    cm = confusion_matrix(
         y_true,
-        predictions,
+        y_pred,
         labels=[0, 1],
-    ).ravel()
+    )
+
+    tn, fp, fn, tp = cm.ravel()
+
+    accuracy = (
+        tp + tn
+    ) / max(len(y_true), 1)
+
+    recall_0 = tn / max(tn + fp, 1)
+    recall_1 = tp / max(tp + fn, 1)
+
+    balanced_accuracy = (
+        recall_0 + recall_1
+    ) / 2
+
+    precision_1 = tp / max(tp + fp, 1)
+
+    f1_1 = (
+        2 * precision_1 * recall_1
+        / max(precision_1 + recall_1, 1e-12)
+    )
 
     metrics = {
-        "test_accuracy": float(
-            accuracy_score(y_true, predictions)
-        ),
-
+        "test_loss": float(average_loss),
+        "test_accuracy": float(accuracy),
         "test_balanced_accuracy": float(
-            balanced_accuracy_score(y_true, predictions)
+            balanced_accuracy
         ),
-
         "test_precision_class_1": float(
-            precision_score(
-                y_true,
-                predictions,
-                pos_label=1,
-                zero_division=0,
-            )
+            precision_1
         ),
-
         "test_recall_class_1": float(
-            recall_score(
-                y_true,
-                predictions,
-                pos_label=1,
-                zero_division=0,
-            )
+            recall_1
         ),
-
-        "test_f1_class_1": float(
-            f1_score(
-                y_true,
-                predictions,
-                pos_label=1,
-                zero_division=0,
-            )
-        ),
-
+        "test_f1_class_1": float(f1_1),
         "test_tn": int(tn),
         "test_fp": int(fp),
         "test_fn": int(fn),
-        "test_tp": int(tp),
+        "test_tp": int(tp)
     }
 
     if len(np.unique(y_true)) == 2:
 
         metrics["test_roc_auc"] = float(
-            roc_auc_score(
-                y_true,
-                probabilities[:, 1],
-            )
+            roc_auc_score(y_true, y_prob)
         )
 
-        metrics["test_pr_auc"] = float(
+        metrics["test_average_precision"] = float(
             average_precision_score(
-                y_true,
-                probabilities[:, 1],
+                y_true, y_prob
             )
         )
 
-    return metrics
+    else:
+
+        metrics["test_roc_auc"] = None
+        metrics["test_average_precision"] = None
+
+    return metrics, cm
 
 
 # ============================================================
-# EVALUATION
+# SAVE PLOTS
 # ============================================================
 
-def evaluate(classifier, X, y):
+def save_plots(
+    y_true,
+    y_pred,
+    y_prob,
+    cm,
+    output_dir,
+    run_id,
+    architecture,
+):
 
-    classifier.eval()
+    output_dir.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
 
+    # --------------------------------------------------------
+    # CONFUSION MATRIX
+    # --------------------------------------------------------
+
+    fig, ax = plt.subplots(figsize=(6, 5))
+
+    image = ax.imshow(cm, interpolation="nearest")
+
+    ax.set_title(
+        f"Test Confusion Matrix - {architecture}\n"
+        f"Run {run_id[:8]}"
+    )
+
+    fig.colorbar(image, ax=ax)
+
+    ax.set_xticks(
+        [0, 1],
+        labels=["NORMAL (0)", "FAILURE (1)"]
+    )
+
+    ax.set_yticks(
+        [0, 1],
+        labels=["NORMAL (0)", "FAILURE (1)"]
+    )
+
+    ax.set_xlabel("Prediction")
+    ax.set_ylabel("Ground Truth")
+
+    threshold = cm.max() / 2 if cm.size else 0
+
+    for i in range(2):
+        for j in range(2):
+
+            ax.text(
+                j,
+                i,
+                str(cm[i, j]),
+                ha="center",
+                va="center",
+                color=(
+                    "white"
+                    if cm[i, j] > threshold
+                    else "black"
+                ),
+            )
+
+    fig.tight_layout()
+
+    fig.savefig(
+        output_dir / "test_confusion_matrix.png",
+        dpi=160,
+    )
+
+    plt.close(fig)
+
+    # --------------------------------------------------------
+    # ROC AND PRECISION-RECALL
+    # --------------------------------------------------------
+
+    if len(np.unique(y_true)) == 2:
+
+        fpr, tpr, _ = roc_curve(
+            y_true,
+            y_prob,
+        )
+
+        auc = roc_auc_score(
+            y_true,
+            y_prob,
+        )
+
+        fig, ax = plt.subplots(figsize=(6, 5))
+
+        ax.plot(
+            fpr,
+            tpr,
+            label=f"AUC = {auc:.4f}",
+        )
+
+        ax.plot(
+            [0, 1],
+            [0, 1],
+            linestyle="--",
+        )
+
+        ax.set(
+            xlabel="False Positive Rate",
+            ylabel="True Positive Rate",
+            title=f"Test ROC Curve - {architecture}",
+        )
+
+        ax.legend()
+        ax.grid(True, alpha=0.3)
+
+        fig.tight_layout()
+
+        fig.savefig(
+            output_dir / "test_roc_curve.png",
+            dpi=160,
+        )
+
+        plt.close(fig)
+
+        precision, recall, _ = precision_recall_curve(
+            y_true,
+            y_prob,
+        )
+
+        fig, ax = plt.subplots(figsize=(6, 5))
+
+        ax.plot(
+            recall,
+            precision,
+        )
+
+        ax.set(
+            xlabel="Recall",
+            ylabel="Precision",
+            title=f"Test Precision-Recall - {architecture}",
+        )
+
+        ax.grid(True, alpha=0.3)
+
+        fig.tight_layout()
+
+        fig.savefig(
+            output_dir / "test_precision_recall_curve.png",
+            dpi=160,
+        )
+
+        plt.close(fig)
+
+    # --------------------------------------------------------
+    # PROBABILITY DISTRIBUTION
+    # --------------------------------------------------------
+
+    fig, ax = plt.subplots(figsize=(7, 5))
+
+    for label, name in [
+        (0, "NORMAL"),
+        (1, "FAILURE"),
+    ]:
+
+        values = y_prob[
+            np.asarray(y_true) == label
+        ]
+
+        if len(values):
+
+            ax.hist(
+                values,
+                bins=20,
+                alpha=0.55,
+                label=name,
+            )
+
+    ax.set(
+        xlabel="Predicted probability of FAILURE",
+        ylabel="Number of samples",
+        title=f"Test Probability Distribution - {architecture}",
+    )
+
+    ax.legend()
+    ax.grid(True, alpha=0.2)
+
+    fig.tight_layout()
+
+    fig.savefig(
+        output_dir / "test_probability_distribution.png",
+        dpi=160,
+    )
+
+    plt.close(fig)
+
+
+# ============================================================
+# TEST ONE MODEL
+# ============================================================
+
+def test_run(
+    client,
+    run,
+    experiment_name,
+    architecture,
+    test_loader
+):
+
+    run_id = run.info.run_id
+
+    print("\n----------------------------------------")
+    print(f"Experiment  : {experiment_name}")
+    print(f"Architecture: {architecture}")
+    print(f"Run ID      : {run_id}")
+    print("----------------------------------------")
+
+    checkpoint_path = find_checkpoint(
+        client,
+        run_id
+    )
+
+    checkpoint = torch.load(
+        checkpoint_path,
+        map_location=DEVICE,
+        weights_only=True
+    )
+
+    saved_architecture = checkpoint.get("architecture")
+
+    if saved_architecture is not None:
+        if saved_architecture != architecture:
+            raise ValueError(
+                f"Architecture incorrecte pour {run_id}: "
+                f"{saved_architecture}"
+            )
+
+    model = build_model(
+        checkpoint,
+        architecture
+    )
+
+    criterion = nn.CrossEntropyLoss()
+
+    all_targets = []
+    all_predictions = []
     all_probabilities = []
+
+    total_loss = 0.0
+    total_samples = 0
 
     with torch.no_grad():
 
-        for start in range(0, len(X), BATCH_SIZE):
+        for values, masks, targets in test_loader:
 
-            batch = torch.tensor(
-                X[start:start + BATCH_SIZE],
-                dtype=torch.float32,
-                device=DEVICE,
+            values = values.to(DEVICE)
+            masks = masks.to(DEVICE)
+            targets = targets.to(DEVICE)
+
+            _, logits = model(values, masks)
+
+            loss = criterion(
+                logits,
+                targets
             )
-
-            logits = classifier(batch)
 
             probabilities = torch.softmax(
                 logits,
                 dim=1,
+            )[:, 1]
+
+            predictions = torch.argmax(
+                logits,
+                dim=1
             )
 
-            all_probabilities.append(
-                probabilities.cpu().numpy()
+            batch_size = targets.size(0)
+
+            total_loss += loss.item() * batch_size
+            total_samples += batch_size
+
+            all_targets.extend(
+                targets.cpu().numpy().tolist()
             )
 
-    if not all_probabilities:
-        raise ValueError(
-            "No predictions generated."
-        )
+            all_predictions.extend(
+                predictions.cpu().numpy().tolist()
+            )
 
-    probabilities = np.concatenate(
+            all_probabilities.extend(
+                probabilities.cpu().numpy().tolist()
+            )
+
+    average_loss = (
+        total_loss / max(total_samples, 1)
+    )
+
+    y_true = np.asarray(
+        all_targets,
+        dtype=np.int64,
+    )
+
+    y_pred = np.asarray(
+        all_predictions,
+        dtype=np.int64,
+    )
+
+    y_prob = np.asarray(
         all_probabilities,
-        axis=0,
+        dtype=np.float64,
     )
 
-    return calculate_metrics(
-        y,
-        probabilities,
+    metrics, cm = calculate_metrics(
+        y_true,
+        y_pred,
+        y_prob,
+        average_loss
     )
 
+    metrics["test_samples"] = int(total_samples)
+    metrics["architecture"] = architecture
+    metrics["mlflow_run_id"] = run_id
+    metrics["experiment"] = experiment_name
+    metrics["variant"] = checkpoint.get("variant")
 
-# ============================================================
-# MLFLOW LOGGING
-# ============================================================
+    # --------------------------------------------------------
+    # SAVE LOCAL ARTIFACTS
+    # --------------------------------------------------------
 
-def log_metrics_to_mlflow(checkpoint, metrics):
+    run_output = OUTPUT_DIR / run_id
 
-    run_id = checkpoint.get("mlflow_run_id")
-
-    if not run_id:
-        raise ValueError(
-            "mlflow_run_id missing from ReportEncoder checkpoint. "
-            "Cannot associate test metrics with the original run."
-        )
-
-    if not TRACKING_URI:
-        raise ValueError(
-            "mlflow.tracking_uri is missing from params.yaml"
-        )
-
-    mlflow.set_tracking_uri(TRACKING_URI)
-
-    client = MlflowClient(
-        tracking_uri=TRACKING_URI
+    run_output.mkdir(
+        parents=True,
+        exist_ok=True,
     )
 
-    run = client.get_run(run_id)
+    with open(
+        run_output / "test_results.json",
+        "w",
+        encoding="utf-8",
+    ) as file:
 
-    if run.info.status != "FINISHED":
-        raise RuntimeError(
-            f"MLflow run is not FINISHED: {run.info.status}"
+        json.dump(
+            metrics,
+            file,
+            indent=4,
+            ensure_ascii=False,
         )
 
-    for metric_name, metric_value in metrics.items():
+    pd.DataFrame({
+
+        "sample_index": np.arange(len(y_true)),
+        "target": y_true,
+        "prediction": y_pred,
+        "correct": (y_true == y_pred),
+        "probability_failure": y_prob,
+
+    }).to_csv(
+        run_output / "test_predictions.csv",
+        index=False,
+    )
+
+    pd.DataFrame(
+        cm,
+        index=["true_normal", "true_failure"],
+        columns=["pred_normal", "pred_failure"],
+    ).to_csv(
+        run_output / "test_confusion_matrix.csv",
+        index=True,
+    )
+
+    report = classification_report(
+        y_true,
+        y_pred,
+        labels=[0, 1],
+        target_names=["NORMAL", "FAILURE"],
+        output_dict=True,
+        zero_division=0,
+    )
+
+    with open(
+        run_output / "test_classification_report.json",
+        "w",
+        encoding="utf-8",
+    ) as file:
+
+        json.dump(
+            report,
+            file,
+            indent=4,
+            ensure_ascii=False,
+        )
+
+    save_plots(
+        y_true,
+        y_pred,
+        y_prob,
+        cm,
+        run_output,
+        run_id,
+        architecture,
+    )
+
+    # --------------------------------------------------------
+    # LOG TEST METRICS TO ORIGINAL MLFLOW RUN
+    # --------------------------------------------------------
+
+    numeric_metrics = {
+        key: float(value)
+        for key, value in metrics.items()
+        if (
+            key.startswith("test_")
+            and isinstance(value, (int, float))
+            and value is not None
+        )
+    }
+
+    for metric_name, metric_value in numeric_metrics.items():
 
         client.log_metric(
             run_id,
             metric_name,
-            float(metric_value),
+            metric_value
         )
 
     client.set_tag(
         run_id,
         "test.status",
-        "completed",
+        "completed"
     )
 
     client.set_tag(
         run_id,
         "test.dataset",
-        TEST_FILE.name,
+        Path(TEST_FILE).name
     )
 
     client.set_tag(
         run_id,
         "test.architecture",
-        "ReportEncoder",
+        architecture
     )
 
     client.set_tag(
         run_id,
         "test.device",
-        str(DEVICE),
+        str(DEVICE)
     )
 
-    print("\nMetrics logged to MLflow.")
-    print("Run ID:", run_id)
+    for artifact in sorted(run_output.iterdir()):
 
+        if artifact.is_file():
 
-# ============================================================
-# TEST REPORT ENCODER
-# ============================================================
-
-def test_report_encoder():
-
-    print("\n========================================")
-    print("FUSION V2 - REPORT ENCODER TEST")
-    print("========================================")
-
-    print("Device:", DEVICE)
-    print("Test dataset:", TEST_FILE)
-    print("Checkpoint:", CHECKPOINT_FILE)
-
-    # --------------------------------------------------------
-    # 1. CHECK CHECKPOINT
-    # --------------------------------------------------------
-
-    if not CHECKPOINT_FILE.exists():
-        raise FileNotFoundError(
-            f"Checkpoint not found: {CHECKPOINT_FILE}"
-        )
-
-    checkpoint = torch.load(
-        CHECKPOINT_FILE,
-        map_location="cpu",
-        weights_only=True,
-    )
-
-    required_checkpoint_fields = {
-        "architecture",
-        "best_epoch",
-        "model_name",
-        "overlap",
-        "embedding_batch_size",
-        "n_classes",
-        "classifier_state_dict",
-        "mlflow_run_id",
-    }
-
-    missing_fields = (
-        required_checkpoint_fields - set(checkpoint.keys())
-    )
-
-    if missing_fields:
-        raise KeyError(
-            f"Checkpoint missing fields: {missing_fields}"
-        )
-
-    if checkpoint["architecture"] != "ReportEncoder":
-        raise ValueError(
-            "Checkpoint architecture is not ReportEncoder."
-        )
-
-    print("Best epoch:", checkpoint["best_epoch"])
-    print("Model:", checkpoint["model_name"])
-
-    # --------------------------------------------------------
-    # 2. INITIALIZE REPORT ENCODER
-    # --------------------------------------------------------
-
-    encoder = ReportEncoder(
-        model_name=checkpoint["model_name"],
-        device=str(DEVICE),
-        overlap=int(checkpoint["overlap"]),
-        batch_size=int(checkpoint["embedding_batch_size"]),
-        n_classes=int(checkpoint["n_classes"]),
-    )
-
-    encoder.classifier.to(DEVICE)
-
-    encoder.classifier.load_state_dict(
-        checkpoint["classifier_state_dict"]
-    )
-
-    encoder.classifier.eval()
-
-    # --------------------------------------------------------
-    # 3. FREEZE MINILM
-    # --------------------------------------------------------
-
-    for parameter in encoder.model.parameters():
-        parameter.requires_grad = False
-
-    encoder.model.eval()
-
-    # --------------------------------------------------------
-    # 4. LOAD TEST DATASET
-    # --------------------------------------------------------
-
-    dataset = load_test_dataset(TEST_FILE)
-
-    # --------------------------------------------------------
-    # 5. EXTRACT EMBEDDINGS
-    # --------------------------------------------------------
-
-    X, y = extract_embeddings(
-        dataset,
-        encoder,
-    )
-
-    # --------------------------------------------------------
-    # 6. EVALUATE
-    # --------------------------------------------------------
-
-    metrics = evaluate(
-        encoder.classifier,
-        X,
-        y,
-    )
-
-    # --------------------------------------------------------
-    # 7. DISPLAY RESULTS
-    # --------------------------------------------------------
-
-    print("\n========== TEST RESULTS ==========\n")
-
-    print("Samples:", len(dataset))
-    print("Positive samples:", int(np.sum(y == 1)))
-    print("Negative samples:", int(np.sum(y == 0)))
-
-    for metric_name, metric_value in metrics.items():
-
-        if isinstance(metric_value, float):
-            print(
-                f"{metric_name}: {metric_value:.6f}"
-            )
-        else:
-            print(
-                f"{metric_name}: {metric_value}"
+            client.log_artifact(
+                run_id,
+                str(artifact),
+                artifact_path="test",
             )
 
-    # --------------------------------------------------------
-    # 8. LOG RESULTS TO ORIGINAL MLFLOW RUN
-    # --------------------------------------------------------
+    print("\nTEST METRICS")
 
-    log_metrics_to_mlflow(
-        checkpoint=checkpoint,
-        metrics=metrics,
-    )
+    for name, value in metrics.items():
+        print(f"{name}: {value}")
 
-    print("\n========================================")
-    print("REPORT ENCODER TEST COMPLETED")
-    print("========================================")
+    print("Local artifacts:", run_output)
 
     return metrics
 
 
 # ============================================================
-# EXECUTION
+# MAIN
 # ============================================================
 
+def main():
+
+    print("\n========================================")
+    print("FUSION V2 - MLFLOW TEST")
+    print("========================================")
+
+    print(f"Device  : {DEVICE}")
+    print(f"Dataset : {TEST_FILE}")
+
+    mlflow.set_tracking_uri(
+        TRACKING_URI
+    )
+
+    client = MlflowClient(
+        tracking_uri=TRACKING_URI
+    )
+
+    test_loader = load_test_dataset()
+
+    total_tested = 0
+
+    for experiment_name, config in EXPERIMENTS.items():
+
+        experiment_id = config["id"]
+        architecture = config["architecture"]
+
+        experiment = client.get_experiment(
+            experiment_id
+        )
+
+        if experiment is None:
+            raise RuntimeError(
+                f"Expérience introuvable : {experiment_id}"
+            )
+
+        if experiment.name != experiment_name:
+            raise RuntimeError(
+                f"ID {experiment_id} correspond à "
+                f"{experiment.name}, pas à {experiment_name}"
+            )
+
+        print("\n========================================")
+        print(f"EXPERIMENT: {experiment_name}")
+        print(f"ID: {experiment_id}")
+        print("========================================")
+
+        runs = get_latest_runs(
+            client,
+            experiment_id
+        )
+
+        for index, run in enumerate(runs, start=1):
+
+            print(f"\nRUN {index}/{N_RUNS}")
+
+            try:
+                test_run(
+                    client=client,
+                    run=run,
+                    experiment_name=experiment_name,
+                    architecture=architecture,
+                    test_loader=test_loader
+                )
+
+                total_tested += 1
+
+            except Exception as error:
+
+                client.set_tag(
+                    run.info.run_id,
+                    "test.status",
+                    "failed"
+                )
+
+                client.set_tag(
+                    run.info.run_id,
+                    "test.error",
+                    str(error)[:500]
+                )
+
+                print(
+                    f"ERREUR pour {run.info.run_id}: {error}"
+                )
+
+                raise
+
+    # --------------------------------------------------------
+    # SAVE GLOBAL SUMMARY
+    # --------------------------------------------------------
+
+    OUTPUT_DIR.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    summary_rows = []
+
+    for experiment_name, config in EXPERIMENTS.items():
+
+        experiment_id = config["id"]
+
+        runs = get_latest_runs(
+            client,
+            experiment_id
+        )
+
+        for run in runs:
+
+            run_id = run.info.run_id
+
+            result_file = (
+                OUTPUT_DIR / run_id / "test_results.json"
+            )
+
+            if result_file.exists():
+
+                with open(
+                    result_file,
+                    "r",
+                    encoding="utf-8",
+                ) as file:
+
+                    summary_rows.append(
+                        json.load(file)
+                    )
+
+    summary_path = (
+        OUTPUT_DIR / "test_summary_all_models.csv"
+    )
+
+    pd.DataFrame(summary_rows).to_csv(
+        summary_path,
+        index=False,
+    )
+
+    print("\n========================================")
+    print("TEST FINISHED")
+    print("========================================")
+
+    print(f"Tested models   : {total_tested}")
+    print("Expected models : 20")
+    print("Summary:", summary_path)
+
+    if total_tested != 20:
+        raise RuntimeError(
+            f"Test incomplet : "
+            f"{total_tested}/20 modèles."
+        )
+
+    print(
+        "\nLes métriques de test sont enregistrées "
+        "directement dans les 20 Runs MLflow."
+    )
+
+
 if __name__ == "__main__":
-
-    try:
-        test_report_encoder()
-
-    except Exception as error:
-
-        print("\nTEST FAILED:", error)
-
-        raise
+    main()

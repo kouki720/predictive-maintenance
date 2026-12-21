@@ -1,14 +1,33 @@
-
 from pathlib import Path
+import json
 import pickle
 
 import mlflow
 import numpy as np
+import pandas as pd
 import torch
 import torch.nn as nn
 
 from mlflow.tracking import MlflowClient
 from torch.utils.data import DataLoader, TensorDataset
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+from sklearn.metrics import (
+    accuracy_score,
+    balanced_accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    confusion_matrix,
+    classification_report,
+    roc_auc_score,
+    average_precision_score,
+    roc_curve,
+    precision_recall_curve,
+)
 
 from src.common.config_loader import get_path
 
@@ -44,9 +63,15 @@ EXPERIMENTS = {
 N_RUNS = 10
 BATCH_SIZE = 64
 
-TEST_FILE = get_path(
-    "fusion_v2.datasets.test"
+TEST_FILE = Path(
+    get_path("fusion_v2.datasets.test")
 )
+
+MODEL_DIR = Path(
+    get_path("fusion_v2.models.sensor_only")
+)
+
+OUTPUT_DIR = MODEL_DIR / "test_runs"
 
 DEVICE = torch.device(
     "cuda" if torch.cuda.is_available() else "cpu"
@@ -268,18 +293,15 @@ def build_model(checkpoint, architecture):
 # CALCULATE METRICS
 # ============================================================
 
-def calculate_metrics(y_true, y_pred, average_loss):
+def calculate_metrics(y_true, y_pred, y_prob, average_loss):
 
-    confusion = np.zeros(
-        (2, 2),
-        dtype=np.int64
+    cm = confusion_matrix(
+        y_true,
+        y_pred,
+        labels=[0, 1],
     )
 
-    for true, pred in zip(y_true, y_pred):
-        confusion[true, pred] += 1
-
-    tn, fp = confusion[0]
-    fn, tp = confusion[1]
+    tn, fp, fn, tp = cm.ravel()
 
     accuracy = (
         tp + tn
@@ -299,7 +321,7 @@ def calculate_metrics(y_true, y_pred, average_loss):
         / max(precision_1 + recall_1, 1e-12)
     )
 
-    return {
+    metrics = {
         "test_loss": float(average_loss),
         "test_accuracy": float(accuracy),
         "test_balanced_accuracy": float(
@@ -317,6 +339,219 @@ def calculate_metrics(y_true, y_pred, average_loss):
         "test_fn": int(fn),
         "test_tp": int(tp)
     }
+
+    if len(np.unique(y_true)) == 2:
+
+        metrics["test_roc_auc"] = float(
+            roc_auc_score(y_true, y_prob)
+        )
+
+        metrics["test_average_precision"] = float(
+            average_precision_score(
+                y_true, y_prob
+            )
+        )
+
+    else:
+
+        metrics["test_roc_auc"] = None
+        metrics["test_average_precision"] = None
+
+    return metrics, cm
+
+
+# ============================================================
+# SAVE PLOTS
+# ============================================================
+
+def save_plots(
+    y_true,
+    y_pred,
+    y_prob,
+    cm,
+    output_dir,
+    run_id,
+    architecture,
+):
+
+    output_dir.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    # --------------------------------------------------------
+    # CONFUSION MATRIX
+    # --------------------------------------------------------
+
+    fig, ax = plt.subplots(figsize=(6, 5))
+
+    image = ax.imshow(cm, interpolation="nearest")
+
+    ax.set_title(
+        f"Test Confusion Matrix - {architecture}\n"
+        f"Run {run_id[:8]}"
+    )
+
+    fig.colorbar(image, ax=ax)
+
+    ax.set_xticks(
+        [0, 1],
+        labels=["NORMAL (0)", "FAILURE (1)"]
+    )
+
+    ax.set_yticks(
+        [0, 1],
+        labels=["NORMAL (0)", "FAILURE (1)"]
+    )
+
+    ax.set_xlabel("Prediction")
+    ax.set_ylabel("Ground Truth")
+
+    threshold = cm.max() / 2 if cm.size else 0
+
+    for i in range(2):
+        for j in range(2):
+
+            ax.text(
+                j,
+                i,
+                str(cm[i, j]),
+                ha="center",
+                va="center",
+                color=(
+                    "white"
+                    if cm[i, j] > threshold
+                    else "black"
+                ),
+            )
+
+    fig.tight_layout()
+
+    fig.savefig(
+        output_dir / "test_confusion_matrix.png",
+        dpi=160,
+    )
+
+    plt.close(fig)
+
+    # --------------------------------------------------------
+    # ROC AND PRECISION-RECALL
+    # --------------------------------------------------------
+
+    if len(np.unique(y_true)) == 2:
+
+        fpr, tpr, _ = roc_curve(
+            y_true,
+            y_prob,
+        )
+
+        auc = roc_auc_score(
+            y_true,
+            y_prob,
+        )
+
+        fig, ax = plt.subplots(figsize=(6, 5))
+
+        ax.plot(
+            fpr,
+            tpr,
+            label=f"AUC = {auc:.4f}",
+        )
+
+        ax.plot(
+            [0, 1],
+            [0, 1],
+            linestyle="--",
+        )
+
+        ax.set(
+            xlabel="False Positive Rate",
+            ylabel="True Positive Rate",
+            title=f"Test ROC Curve - {architecture}",
+        )
+
+        ax.legend()
+        ax.grid(True, alpha=0.3)
+
+        fig.tight_layout()
+
+        fig.savefig(
+            output_dir / "test_roc_curve.png",
+            dpi=160,
+        )
+
+        plt.close(fig)
+
+        precision, recall, _ = precision_recall_curve(
+            y_true,
+            y_prob,
+        )
+
+        fig, ax = plt.subplots(figsize=(6, 5))
+
+        ax.plot(
+            recall,
+            precision,
+        )
+
+        ax.set(
+            xlabel="Recall",
+            ylabel="Precision",
+            title=f"Test Precision-Recall - {architecture}",
+        )
+
+        ax.grid(True, alpha=0.3)
+
+        fig.tight_layout()
+
+        fig.savefig(
+            output_dir / "test_precision_recall_curve.png",
+            dpi=160,
+        )
+
+        plt.close(fig)
+
+    # --------------------------------------------------------
+    # PROBABILITY DISTRIBUTION
+    # --------------------------------------------------------
+
+    fig, ax = plt.subplots(figsize=(7, 5))
+
+    for label, name in [
+        (0, "NORMAL"),
+        (1, "FAILURE"),
+    ]:
+
+        values = y_prob[
+            np.asarray(y_true) == label
+        ]
+
+        if len(values):
+
+            ax.hist(
+                values,
+                bins=20,
+                alpha=0.55,
+                label=name,
+            )
+
+    ax.set(
+        xlabel="Predicted probability of FAILURE",
+        ylabel="Number of samples",
+        title=f"Test Probability Distribution - {architecture}",
+    )
+
+    ax.legend()
+    ax.grid(True, alpha=0.2)
+
+    fig.tight_layout()
+
+    fig.savefig(
+        output_dir / "test_probability_distribution.png",
+        dpi=160,
+    )
+
+    plt.close(fig)
 
 
 # ============================================================
@@ -368,6 +603,7 @@ def test_run(
 
     all_targets = []
     all_predictions = []
+    all_probabilities = []
 
     total_loss = 0.0
     total_samples = 0
@@ -387,6 +623,11 @@ def test_run(
                 targets
             )
 
+            probabilities = torch.softmax(
+                logits,
+                dim=1,
+            )[:, 1]
+
             predictions = torch.argmax(
                 logits,
                 dim=1
@@ -405,26 +646,140 @@ def test_run(
                 predictions.cpu().numpy().tolist()
             )
 
+            all_probabilities.extend(
+                probabilities.cpu().numpy().tolist()
+            )
+
     average_loss = (
         total_loss / max(total_samples, 1)
     )
 
-    metrics = calculate_metrics(
+    y_true = np.asarray(
         all_targets,
+        dtype=np.int64,
+    )
+
+    y_pred = np.asarray(
         all_predictions,
+        dtype=np.int64,
+    )
+
+    y_prob = np.asarray(
+        all_probabilities,
+        dtype=np.float64,
+    )
+
+    metrics, cm = calculate_metrics(
+        y_true,
+        y_pred,
+        y_prob,
         average_loss
+    )
+
+    metrics["test_samples"] = int(total_samples)
+    metrics["architecture"] = architecture
+    metrics["mlflow_run_id"] = run_id
+    metrics["experiment"] = experiment_name
+    metrics["variant"] = checkpoint.get("variant")
+
+    # --------------------------------------------------------
+    # SAVE LOCAL ARTIFACTS
+    # --------------------------------------------------------
+
+    run_output = OUTPUT_DIR / run_id
+
+    run_output.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    with open(
+        run_output / "test_results.json",
+        "w",
+        encoding="utf-8",
+    ) as file:
+
+        json.dump(
+            metrics,
+            file,
+            indent=4,
+            ensure_ascii=False,
+        )
+
+    pd.DataFrame({
+
+        "sample_index": np.arange(len(y_true)),
+        "target": y_true,
+        "prediction": y_pred,
+        "correct": (y_true == y_pred),
+        "probability_failure": y_prob,
+
+    }).to_csv(
+        run_output / "test_predictions.csv",
+        index=False,
+    )
+
+    pd.DataFrame(
+        cm,
+        index=["true_normal", "true_failure"],
+        columns=["pred_normal", "pred_failure"],
+    ).to_csv(
+        run_output / "test_confusion_matrix.csv",
+        index=True,
+    )
+
+    report = classification_report(
+        y_true,
+        y_pred,
+        labels=[0, 1],
+        target_names=["NORMAL", "FAILURE"],
+        output_dict=True,
+        zero_division=0,
+    )
+
+    with open(
+        run_output / "test_classification_report.json",
+        "w",
+        encoding="utf-8",
+    ) as file:
+
+        json.dump(
+            report,
+            file,
+            indent=4,
+            ensure_ascii=False,
+        )
+
+    save_plots(
+        y_true,
+        y_pred,
+        y_prob,
+        cm,
+        run_output,
+        run_id,
+        architecture,
     )
 
     # --------------------------------------------------------
     # LOG TEST METRICS TO ORIGINAL MLFLOW RUN
     # --------------------------------------------------------
 
-    for metric_name, metric_value in metrics.items():
+    numeric_metrics = {
+        key: float(value)
+        for key, value in metrics.items()
+        if (
+            key.startswith("test_")
+            and isinstance(value, (int, float))
+            and value is not None
+        )
+    }
+
+    for metric_name, metric_value in numeric_metrics.items():
 
         client.log_metric(
             run_id,
             metric_name,
-            float(metric_value)
+            metric_value
         )
 
     client.set_tag(
@@ -451,18 +806,24 @@ def test_run(
         str(DEVICE)
     )
 
+    for artifact in sorted(run_output.iterdir()):
+
+        if artifact.is_file():
+
+            client.log_artifact(
+                run_id,
+                str(artifact),
+                artifact_path="test",
+            )
+
     print("\nTEST METRICS")
 
     for name, value in metrics.items():
         print(f"{name}: {value}")
 
-    return {
-        "run_id": run_id,
-        "experiment": experiment_name,
-        "architecture": architecture,
-        "variant": checkpoint.get("variant"),
-        **metrics
-    }
+    print("Local artifacts:", run_output)
+
+    return metrics
 
 
 # ============================================================
@@ -555,12 +916,62 @@ def main():
 
                 raise
 
+    # --------------------------------------------------------
+    # SAVE GLOBAL SUMMARY
+    # --------------------------------------------------------
+
+    OUTPUT_DIR.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    summary_rows = []
+
+    for experiment_name, config in EXPERIMENTS.items():
+
+        experiment_id = config["id"]
+
+        runs = get_latest_runs(
+            client,
+            experiment_id
+        )
+
+        for run in runs:
+
+            run_id = run.info.run_id
+
+            result_file = (
+                OUTPUT_DIR / run_id / "test_results.json"
+            )
+
+            if result_file.exists():
+
+                with open(
+                    result_file,
+                    "r",
+                    encoding="utf-8",
+                ) as file:
+
+                    summary_rows.append(
+                        json.load(file)
+                    )
+
+    summary_path = (
+        OUTPUT_DIR / "test_summary_all_models.csv"
+    )
+
+    pd.DataFrame(summary_rows).to_csv(
+        summary_path,
+        index=False,
+    )
+
     print("\n========================================")
     print("TEST FINISHED")
     print("========================================")
 
     print(f"Tested models   : {total_tested}")
     print("Expected models : 20")
+    print("Summary:", summary_path)
 
     if total_tested != 20:
         raise RuntimeError(

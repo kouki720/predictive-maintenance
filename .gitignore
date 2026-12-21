@@ -106,7 +106,40 @@ models/**/test_runs/**/test_predictions.csv
 models/**/validation_runs/
 models/**/test_runs/
 
-# Ignore accidental command-output files
---others --exclude-standard
+
+
+# ==========================================
+# FUSION V2 - Generated evaluation artifacts
+# ==========================================
+
+# Bootstrap evaluation results
+/models/fusion_v2/bootstrap_evaluation/
+
+# Statistical test outputs
+/models/fusion_v2/statistical_tests/
+
+# Training results from repeated seeds
+/models/fusion_v2/hybrid_fusion_cnn/training_seed/
+/models/fusion_v2/report_encoder/training_seed/
+/models/fusion_v2/sensor_encoder/training_seed/
+/models/fusion_v2/sensor_encoder_lstm/training_seed/
+/models/fusion_v2/simple_fusion_cnn/training_seed/
+/models/fusion_v2/simple_fusion_lstm/training_seed/
+
+# Optuna generated outputs
+/models/fusion_v2/training_opt_tpe/
+
+# Optuna databases (keep Python scripts)
+src/fusion_v2/training_opt_tpe/**/optuna_study.db
+src/fusion_v2/training_opt_tpe/**/optuna_study.db-*
+
+# ==========================================
+# Temporary files
+# ==========================================
+
+__pycache__/
+*.py[cod]
+.pytest_cache/--others --exclude-standard?
 -files --others --exclude-standard
 how tache-4 --no-patch
+--others --exclude-standard*
